@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="qualified">
+
+  <xs:simpleType name="BatchCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="BATCH-[0-9]{8}-[0-9]{3}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BillCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="BILL-[A-Z0-9-]{4,20}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TableCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="T-[A-Z0-9-]{2,10}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="DishCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="DISH-[0-9]{3}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="MoneyType">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0.00" />
+      <xs:fractionDigits value="2" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="PaymentMethodType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Cash" />
+      <xs:enumeration value="Card" />
+      <xs:enumeration value="Transfer" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="RestaurantBillBatch">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Bills">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Bill" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="BillCode" type="BillCodeType" />
+                    <xs:element name="TableCode" type="TableCodeType" />
+                    <xs:element name="IssuedAt" type="xs:dateTime" />
+                    <xs:element name="Lines">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:element name="Line" maxOccurs="unbounded">
+                            <xs:complexType>
+                              <xs:sequence>
+                                <xs:element name="DishCode" type="DishCodeType" />
+                                <xs:element name="Quantity" type="xs:positiveInteger" />
+                                <xs:element name="UnitPrice" type="MoneyType" />
+                              </xs:sequence>
+                            </xs:complexType>
+                          </xs:element>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                    <xs:element name="SubTotal" type="MoneyType" />
+                    <xs:element name="DiscountAmount" type="MoneyType" />
+                    <xs:element name="ServiceCharge" type="MoneyType" />
+                    <xs:element name="TaxAmount" type="MoneyType" />
+                    <xs:element name="GrandTotal" type="MoneyType" />
+                    <xs:element name="PaymentMethod" type="PaymentMethodType" />
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="batchId" type="BatchCodeType" use="required" />
+      <xs:attribute name="exportedAt" type="xs:dateTime" use="required" />
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

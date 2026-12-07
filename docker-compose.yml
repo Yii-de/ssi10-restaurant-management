@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ssi10-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ssi_user
+      POSTGRES_PASSWORD: ssi_password_2026
+      POSTGRES_DB: restaurant_ssi10
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_ssi10:/var/lib/postgresql/data
+
+volumes:
+  pgdata_ssi10:

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invalid Sample #2: Passes XSD syntax, Bill #1 is completely valid, Bill #2 has tampered GrandTotal -> demonstrates Atomic Transaction Rollback (0 partial updates) -->
+<RestaurantBillBatch batchId="BATCH-20261207-002" exportedAt="2026-12-07T15:40:00Z">
+  <Bills>
+    <Bill>
+      <BillCode>BILL-RBK-9001</BillCode>
+      <TableCode>T-M02</TableCode>
+      <IssuedAt>2026-12-07T14:15:00Z</IssuedAt>
+      <Lines>
+        <Line>
+          <DishCode>DISH-005</DishCode>
+          <Quantity>2</Quantity>
+          <UnitPrice>135000.00</UnitPrice>
+        </Line>
+      </Lines>
+      <SubTotal>270000.00</SubTotal>
+      <DiscountAmount>0.00</DiscountAmount>
+      <ServiceCharge>13500.00</ServiceCharge>
+      <TaxAmount>22680.00</TaxAmount>
+      <GrandTotal>306180.00</GrandTotal>
+      <PaymentMethod>Card</PaymentMethod>
+    </Bill>
+    <Bill>
+      <BillCode>BILL-RBK-9002</BillCode>
+      <TableCode>T-M03</TableCode>
+      <IssuedAt>2026-12-07T14:30:00Z</IssuedAt>
+      <Lines>
+        <Line>
+          <DishCode>DISH-001</DishCode>
+          <Quantity>1</Quantity>
+          <UnitPrice>65000.00</UnitPrice>
+        </Line>
+      </Lines>
+      <SubTotal>65000.00</SubTotal>
+      <DiscountAmount>0.00</DiscountAmount>
+      <ServiceCharge>3250.00</ServiceCharge>
+      <TaxAmount>5460.00</TaxAmount>
+      <GrandTotal>999999.00</GrandTotal>
+      <PaymentMethod>Cash</PaymentMethod>
+    </Bill>
+  </Bills>
+</RestaurantBillBatch>

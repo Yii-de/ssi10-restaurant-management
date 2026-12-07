@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invalid Sample #1: Violates XSD pattern, positiveInteger quantity, and PaymentMethod enumeration -->
+<RestaurantBillBatch batchId="INVALID-BATCH-ID" exportedAt="2026-12-07T15:35:00Z">
+  <Bills>
+    <Bill>
+      <BillCode>BILL-ERR-01</BillCode>
+      <TableCode>T-M01</TableCode>
+      <IssuedAt>2026-12-07T14:00:00Z</IssuedAt>
+      <Lines>
+        <Line>
+          <DishCode>DISH-001</DishCode>
+          <Quantity>-2</Quantity>
+          <UnitPrice>65000.00</UnitPrice>
+        </Line>
+      </Lines>
+      <SubTotal>130000.00</SubTotal>
+      <DiscountAmount>0.00</DiscountAmount>
+      <ServiceCharge>6500.00</ServiceCharge>
+      <TaxAmount>10920.00</TaxAmount>
+      <GrandTotal>147420.00</GrandTotal>
+      <PaymentMethod>Crypto</PaymentMethod>
+    </Bill>
+  </Bills>
+</RestaurantBillBatch>
