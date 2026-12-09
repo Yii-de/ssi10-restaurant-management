@@ -1,0 +1,51 @@
+name: CD — Backend Deploy Hook & Health Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+  workflow_dispatch:
+
+jobs:
+  deploy-backend:
+    name: Trigger Render Deploy & Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render Deploy Hook
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL secret is not configured yet. Skipping automated Render deploy."
+            echo "To enable: Repository Settings -> Secrets and variables -> Actions -> add RENDER_DEPLOY_HOOK_URL (and optionally BACKEND_HEALTH_URL)."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Triggered Render deploy hook successfully."
+
+      - name: Wait and smoke-test /api/health
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          BACKEND_HEALTH_URL: ${{ secrets.BACKEND_HEALTH_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ] || [ -z "$BACKEND_HEALTH_URL" ]; then
+            echo "BACKEND_HEALTH_URL not configured; skipping post-deploy health check."
+            exit 0
+          fi
+
+          echo "Waiting 20s for Render container rollout..."
+          sleep 20
+
+          for i in $(seq 1 15); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$BACKEND_HEALTH_URL" || true)
+            echo "Attempt $i/15: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "Backend health check passed!"
+              exit 0
+            fi
+            sleep 10
+          done
+
+          echo "ERROR: Backend health check did not return HTTP 200 within timeout."
+          exit 1

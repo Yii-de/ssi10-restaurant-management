@@ -1,0 +1,65 @@
+name: AI-Usage Auto-Sync on Merge
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  sync-ai-usage:
+    name: Append Merged PR to AI-Usage Logs
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Get changed files in PR
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CHANGED=$(gh pr view "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --json files --jq '.files[].path')
+          {
+            echo 'CHANGED_FILES<<EOF'
+            echo "$CHANGED"
+            echo 'EOF'
+          } >> "$GITHUB_ENV"
+
+      - name: Run AI-Usage sync script
+        id: sync
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          MERGE_DATE: ${{ github.event.pull_request.merged_at }}
+        run: |
+          export MERGE_DATE="${MERGE_DATE:0:10}"
+          node .github/scripts/ai-usage-sync.mjs
+
+      - name: Commit & push updated AI-Usage files
+        run: |
+          if git diff --quiet AI-Usage/; then
+            echo "No changes to AI-Usage/."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add AI-Usage/
+          git commit -m "docs(ai-usage): auto-log ${{ steps.sync.outputs.AI_ID }} from PR #${{ github.event.pull_request.number }} [skip ci]"
+          git pull --rebase origin main
+          git push origin main

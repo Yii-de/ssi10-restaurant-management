@@ -1,0 +1,63 @@
+name: Task (Nghiệp vụ / Kỹ thuật)
+description: Tạo một task nguyên tử (1 Issue = 1 Người = 1 PR) cho dự án SSI-10
+title: "[BE/FE/DevOps/QA] Tên task ngắn gọn"
+labels: ["ready"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lưu ý: Mỗi task nên gói gọn trong 1–6 giờ làm việc và chỉ chạm một nhóm file rõ ràng để dễ `/claim` và merge.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Mảng kỹ thuật
+      options:
+        - area:backend
+        - area:frontend
+        - area:devops
+        - area:testing
+        - area:docs
+    validations:
+      required: true
+  - type: input
+    id: depends_on
+    attributes:
+      label: Phụ thuộc (Depends on)
+      description: Ghi "Không (Ready ngay)" hoặc danh sách issue chặn trước (ví dụ "#14, #24").
+      placeholder: "Không (Ready ngay)"
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: File sẽ chạm tới
+      description: Liệt kê các file hoặc thư mục dự kiến chỉnh sửa để tránh xung đột giữa các thành viên.
+      placeholder: |
+        - backend/src/RestaurantService.Api/Controllers/...
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Mục tiêu
+      placeholder: Mô tả ngắn gọn 1–2 câu về mục tiêu của task này.
+    validations:
+      required: true
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Checklist kỹ thuật
+      value: |
+        - [ ] Đầu việc 1
+        - [ ] Đầu việc 2
+        - [ ] Kiểm thử build / API / UI
+    validations:
+      required: true
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of Done (DoD)
+      value: |
+        - Build xanh (CI pass), tự test không lỗi, mở PR có `Closes #<số-issue>` và điền khối `AI-USAGE`.
+    validations:
+      required: true

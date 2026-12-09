@@ -11,6 +11,11 @@ Bài tập lớn môn **Tích hợp Hệ thống Phần mềm (Software Systems 
   - `docs/Requirements_Analysis_and_Work_Breakdown.md`
   - `docs/SSI10_Phan_Tich_Yeu_Cau_Va_Phan_Chia_Cong_Viec.docx`
 
+## Quy Trình Nhận Việc, WIP=1 & Tự Động Ghi `AI-Usage`
+- Đọc hướng dẫn chi tiết tại **[CONTRIBUTING.md](./CONTRIBUTING.md)** và Issue ghim **`[GUIDE]`** trên tab **GitHub Issues** trước khi bắt đầu code.
+- **Nhận việc:** Chọn Issue có nhãn `ready`, comment `/claim` để Bot gán việc (mỗi người tối đa **1 issue `in-progress`**, khi mở PR có `Closes #N` nhãn chuyển `in-review` thì được nhận việc tiếp). Nếu kẹt > 4h, comment `/unclaim` để trả việc.
+- **Ghi nhận AI tự động:** Khi mở PR, điền khối `AI-USAGE` trong PR Template (không sửa tay `AI-Usage/*.md` để tránh conflict). Sau khi CI xanh và PR được merge vào `main`, GitHub Actions tự động cập nhật `01_AI_Tool_Register.md`, `02_AI_Progress_Timeline.md` và `03_Prompt_Log_and_Evaluation.md`.
+
 ## 2. Hướng Dẫn Chạy Nhanh Ở Local
 
 ### Bước 1: Khởi chạy PostgreSQL bằng Docker

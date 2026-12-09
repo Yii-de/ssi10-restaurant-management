@@ -1,0 +1,40 @@
+name: Bug Report
+description: Báo lỗi phát hiện trên Backend, Frontend hoặc XML/XSD
+title: "[BUG] Mô tả ngắn gọn lỗi"
+labels: ["bug", "ready"]
+body:
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Môi trường phát sinh
+      options:
+        - Local (Docker + localhost)
+        - Cloud Live (Render / Vercel / Cloudflare Pages)
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Màn hình / Endpoint / Vai trò liên quan
+      placeholder: "Ví dụ: Cashier -> POST /api/bills/{id}/pay hoặc /billing"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện lỗi
+      placeholder: |
+        1. Đăng nhập tài khoản ...
+        2. Thực hiện thao tác ...
+        3. Quan sát lỗi ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Kết quả mong đợi vs Kết quả thực tế
+      placeholder: |
+        - Mong đợi: ...
+        - Thực tế: ...
+    validations:
+      required: true

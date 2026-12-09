@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Hướng dẫn nhận việc & quy trình nhóm (CONTRIBUTING.md)
+    url: https://github.com/Yii-de/ssi10-restaurant-management/blob/main/CONTRIBUTING.md
+    about: Đọc kỹ quy trình 6 bước (/claim, WIP=1, PR AI-Usage) trước khi tạo hoặc nhận issue mới.

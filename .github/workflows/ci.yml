@@ -1,0 +1,108 @@
+name: CI — Build, Test, XML/XSD & Docker
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'AI-Usage/**'
+      - '**.md'
+
+jobs:
+  backend-build-test:
+    name: Backend (.NET 10 Build & Test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore backend/RestaurantService.sln
+
+      - name: Build solution
+        run: dotnet build backend/RestaurantService.sln --no-restore -c Release
+
+      - name: Run unit tests (if present)
+        run: |
+          if ls backend/tests/*/*.csproj 1> /dev/null 2>&1; then
+            dotnet test backend/RestaurantService.sln --no-build -c Release
+          else
+            echo "No test projects found yet; skipping dotnet test."
+          fi
+
+  frontend-typecheck-build:
+    name: Frontend (TS Check & Vite Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: TypeScript typecheck
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+  xml-xsd-validation:
+    name: XML & XSD Contract Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install xmllint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxml2-utils
+
+      - name: Verify XSD parity between xml-samples and backend
+        run: |
+          cmp -s xml-samples/BillBatchExchange.xsd backend/src/RestaurantService.Api/Schemas/BillBatchExchange.xsd || {
+            echo "ERROR: BillBatchExchange.xsd in xml-samples/ differs from backend/src/RestaurantService.Api/Schemas/!"
+            exit 1
+          }
+
+      - name: Validate sample_valid_bills.xml (must PASS)
+        run: xmllint --noout --schema xml-samples/BillBatchExchange.xsd xml-samples/sample_valid_bills.xml
+
+      - name: Validate sample_invalid_business_rollback.xml XSD syntax (must PASS XSD)
+        run: xmllint --noout --schema xml-samples/BillBatchExchange.xsd xml-samples/sample_invalid_business_rollback.xml
+
+      - name: Validate sample_invalid_schema.xml (must FAIL XSD)
+        run: |
+          if xmllint --noout --schema xml-samples/BillBatchExchange.xsd xml-samples/sample_invalid_schema.xml 2>/dev/null; then
+            echo "ERROR: sample_invalid_schema.xml unexpectedly passed XSD validation!"
+            exit 1
+          else
+            echo "Verified: sample_invalid_schema.xml is rejected by BillBatchExchange.xsd as expected."
+          fi
+
+  docker-build-check:
+    name: Backend Docker Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -f backend/Dockerfile ./backend -t ssi10-api:ci
