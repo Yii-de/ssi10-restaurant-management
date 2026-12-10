@@ -5,6 +5,10 @@ on:
     branches: [main]
     types: [closed]
 
+concurrency:
+  group: ai-usage-sync
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pull-requests: write
@@ -14,6 +18,13 @@ jobs:
     name: Append Merged PR to AI-Usage Logs
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    env:
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      MERGE_DATE: ${{ github.event.pull_request.merged_at }}
     steps:
       - name: Checkout main branch
         uses: actions/checkout@v4
@@ -32,30 +43,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          CHANGED=$(gh pr view "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --json files --jq '.files[].path')
+          CHANGED=$(gh pr view "${PR_NUMBER}" --repo "${{ github.repository }}" --json files --jq '.files[].path')
           {
             echo 'CHANGED_FILES<<EOF'
             echo "$CHANGED"
             echo 'EOF'
           } >> "$GITHUB_ENV"
 
-      - name: Run AI-Usage sync script
+      - name: Run AI-Usage sync script on main
         id: sync
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
-          MERGE_DATE: ${{ github.event.pull_request.merged_at }}
-        run: |
-          export MERGE_DATE="${MERGE_DATE:0:10}"
-          node .github/scripts/ai-usage-sync.mjs
+        run: node .github/scripts/ai-usage-sync.mjs
 
-      - name: Push to main or open PR if protected
+      - name: Push to main or accumulate on fallback PR branch
         env:
           GH_TOKEN: ${{ secrets.AI_USAGE_SYNC_TOKEN || github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           AI_ID: ${{ steps.sync.outputs.AI_ID }}
         run: |
           if git diff --quiet AI-Usage/; then
@@ -72,32 +73,68 @@ jobs:
             echo "Directly pushed ${AI_ID} to main."
             exit 0
           fi
+          git rebase --abort 2>/dev/null || true
 
-          echo "Direct push to protected main blocked; opening sync Pull Request instead."
-          BRANCH="docs/ai-usage-pr-${PR_NUMBER}"
-          git checkout -B "$BRANCH"
-          git push -f origin "$BRANCH"
+          echo "Direct push to protected main blocked; accumulating onto single sync Pull Request."
+          SYNC_BRANCH="docs/ai-usage-sync"
+          EXISTING_PR=$(gh pr list --repo "${{ github.repository }}" --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number // empty')
 
-          EXISTING_PR=$(gh pr list --repo "${{ github.repository }}" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING_PR" ]; then
-            echo "Updated existing sync PR #$EXISTING_PR."
+            echo "Found open cumulative sync PR #${EXISTING_PR}; rebasing and appending sequentially."
+            git fetch origin main "$SYNC_BRANCH"
+            git checkout -B "$SYNC_BRANCH" "origin/$SYNC_BRANCH"
+            git rebase origin/main
+
+            TEMP_OUT=$(mktemp)
+            GITHUB_OUTPUT="$TEMP_OUT" node .github/scripts/ai-usage-sync.mjs
+            NEXT_AI_ID=$(grep '^AI_ID=' "$TEMP_OUT" | cut -d= -f2 || true)
+            rm -f "$TEMP_OUT"
+
+            if git diff --quiet AI-Usage/; then
+              echo "PR #${PR_NUMBER} already recorded on ${SYNC_BRANCH}; pushing rebased branch."
+              git push --force-with-lease origin "$SYNC_BRANCH"
+              exit 0
+            fi
+
+            git add AI-Usage/
+            git commit -m "docs(ai-usage): auto-log ${NEXT_AI_ID:-$AI_ID} from PR #${PR_NUMBER}"
+            git push --force-with-lease origin "$SYNC_BRANCH"
+
+            UPDATED_BODY=$(cat <<EOF
+          Tự động đồng bộ tích lũy hồ sơ \`AI-Usage/\` từ các PR đã merge vào \`main\` (cập nhật mới nhất: \`${NEXT_AI_ID:-$AI_ID}\` từ PR #${PR_NUMBER}).
+
+          <!-- AI-USAGE-START
+          used_ai: false
+          AI-USAGE-END -->
+          EOF
+            )
+            UPDATED_BODY=$(printf '%s\n' "$UPDATED_BODY" | sed 's/^          //')
+            gh pr edit "$EXISTING_PR" \
+              --repo "${{ github.repository }}" \
+              --title "docs(ai-usage): sync AI-Usage logs (up to ${NEXT_AI_ID:-$AI_ID})" \
+              --body "$UPDATED_BODY"
+            echo "Appended ${NEXT_AI_ID:-$AI_ID} onto existing sync PR #${EXISTING_PR}."
             exit 0
           fi
 
+          # First fallback entry: create docs/ai-usage-sync without [skip ci] so PR checks can run
+          git checkout -B "$SYNC_BRANCH"
+          git commit --amend -m "docs(ai-usage): auto-log ${AI_ID} from PR #${PR_NUMBER}"
+          git push -f origin "$SYNC_BRANCH"
+
           SYNC_BODY=$(cat <<EOF
-          Tự động đồng bộ hồ sơ \`AI-Usage/\` từ PR #${PR_NUMBER} (\`${AI_ID}\`).
+          Tự động đồng bộ tích lũy hồ sơ \`AI-Usage/\` từ các PR đã merge vào \`main\` (bắt đầu từ \`${AI_ID}\` — PR #${PR_NUMBER}).
 
           <!-- AI-USAGE-START
           used_ai: false
           AI-USAGE-END -->
           EOF
           )
-          # Strip common indentation so PR markdown renders cleanly
           SYNC_BODY=$(printf '%s\n' "$SYNC_BODY" | sed 's/^          //')
 
           gh pr create \
             --repo "${{ github.repository }}" \
             --base main \
-            --head "$BRANCH" \
-            --title "docs(ai-usage): log ${AI_ID} from PR #${PR_NUMBER}" \
+            --head "$SYNC_BRANCH" \
+            --title "docs(ai-usage): sync AI-Usage logs (up to ${AI_ID})" \
             --body "$SYNC_BODY"

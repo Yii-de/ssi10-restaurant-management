@@ -53,7 +53,9 @@ function main() {
   const prTitle = (process.env.PR_TITLE || '').trim();
   const mergeSha = (process.env.MERGE_SHA || '').trim();
   const shortSha = mergeSha ? mergeSha.slice(0, 7) : 'merged';
-  const mergeDate = (process.env.MERGE_DATE || new Date().toISOString().slice(0, 10)).trim();
+  const mergeDate = (process.env.MERGE_DATE || new Date().toISOString().slice(0, 10))
+    .trim()
+    .slice(0, 10);
   const changedFilesRaw = (process.env.CHANGED_FILES || '')
     .split(/\r?\n/)
     .map((f) => f.trim())
