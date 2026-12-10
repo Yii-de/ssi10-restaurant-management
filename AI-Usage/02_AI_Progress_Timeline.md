@@ -33,3 +33,15 @@
 - **Implementation:** `frontend/src/App.tsx`, `frontend/src/api/client.ts`, `frontend/src/components/ConfirmModal.tsx`, `frontend/src/components/Layout.tsx`, `frontend/src/components/LoadingSpinner.tsx`, `frontend/src/components/Toast.tsx`, `frontend/src/config/routeAccess.ts`, `frontend/src/context/AuthContext.tsx` (+3 files) (PR #34, commit `2233150`).
 - **Verification:** npx tsc --noEmit và npm run build đều 0 lỗi; kiểm thử thủ công trên Vite dev server bằng session giả và axios adapter giả. Chưa chạy với backend thật.
 - **Reflection:** Cần tách riêng 401 của endpoint đăng nhập khỏi 401 hết hạn phiên, và tập trung ma trận quyền vào một nơi để tránh lệch giữa sidebar và route guard.
+
+---
+
+## Entry AI-005 — feat(db): EF Core InitialCreate migration & switch to MigrateAsync (#14) (2026-12-10)
+- **Initial state:** Tạo EF Core migration InitialCreate và chuyển Program.cs từ EnsureCreatedAsync sang MigrateAsync cho issue #14. (PR #35 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-005`).
+- **AI output:** Lệnh dotnet ef sinh migration và snapshot, thay đổi một dòng trong Program.cs, ghi chú hướng dẫn trong README và CONTRIBUTING, các lệnh kiểm tra schema trong PostgreSQL.
+- **Human evaluation:** Đối chiếu 15 bảng, 14 khóa ngoại và các index với model; chạy trên DB trống và chạy lại lần hai; kiểm tra has-pending-model-changes. Tái hiện lỗi 42P07 trên DB cũ tạo bằng EnsureCreated và ghi vào tài liệu. Một lần mô phỏng DB cũ ban đầu sai do thao tác dọn DB bị chồng lệnh, đã phát hiện qua log và làm lại đúng.
+- **Decision:** **Accepted**
+- **Implementation:** `CONTRIBUTING.md`, `README.md`, `backend/src/RestaurantService.Api/Migrations/20261210152351_InitialCreate.Designer.cs`, `backend/src/RestaurantService.Api/Migrations/20261210152351_InitialCreate.cs`, `backend/src/RestaurantService.Api/Migrations/AppDbContextModelSnapshot.cs`, `backend/src/RestaurantService.Api/Program.cs` (PR #35, commit `32b96f5`).
+- **Verification:** dotnet build (Debug và Release) 0 lỗi; chạy API với AUTO_MIGRATE=true trên PostgreSQL 16 trống; truy vấn information_schema và pg_indexes; khởi động lần hai không tạo bảng; has-pending-model-changes không có thay đổi.
+- **Reflection:** Phải mô phỏng cả trường hợp DB cũ tạo bằng EnsureCreated vì đây là điểm gây lỗi cho cả nhóm khi chuyển sang migration.
