@@ -16,3 +16,8 @@
 - **Prompt Summary:** Viết schema XSD kiểm tra hóa đơn (`identifiers, quantities, prices, discounts, charges, tax, totals`) và API Import/Export XML không cho phép cập nhật DB một phần khi lỗi.
 - **Output Summary:** Sinh `BillBatchExchange.xsd`, `XmlExchangeService.cs`, `BillingCalculator.cs`, và `XmlExchangeController.cs`.
 - **Human Evaluation:** Đã kiểm tra tay từng con số trên `sample_valid_bills.xml` và xác nhận cơ chế `BeginTransactionAsync` + `RollbackAsync` khi hóa đơn thứ 2 trong lô bị sai lệch tổng tiền.
+
+## PROMPT-004 (Phase: Frontend — PR #34)
+- **Prompt Summary:** Yêu cầu khảo sát repo theo CONTRIBUTING, chọn issue ready phù hợp, lập kế hoạch rồi triển khai #24 và dùng subagent review code.
+- **Output Summary:** Code cho routeAccess, RoleRoute, ForbiddenPage, interceptor 401, getApiErrorMessage, Toast, ConfirmModal, LoadingSpinner, formatVnd; một subagent reviewer đọc diff và đưa ra 4 góp ý nhỏ.
+- **Human Evaluation:** Đã đối chiếu ma trận role mới với bản cũ trong Layout, kiểm thử trên trình duyệt (403, 401 thường, 401 của login, trích message lỗi). Reviewer chỉ ra thiếu focus cho modal, aria-live thừa trong Toast, chuỗi key lặp trong AuthContext và LoginPage chưa dùng helper lỗi; đã sửa cả 4. Phát hiện thêm trường hợp 401 của login không được redirect. (*Decision: Modified*)
