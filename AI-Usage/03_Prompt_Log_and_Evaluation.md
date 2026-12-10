@@ -26,3 +26,8 @@
 - **Prompt Summary:** Yêu cầu nhận issue 14, phân tích code, sinh migration, đổi sang MigrateAsync, kiểm thử trên PostgreSQL local và mở PR theo quy trình CONTRIBUTING.
 - **Output Summary:** Lệnh dotnet ef sinh migration và snapshot, thay đổi một dòng trong Program.cs, ghi chú hướng dẫn trong README và CONTRIBUTING, các lệnh kiểm tra schema trong PostgreSQL.
 - **Human Evaluation:** Đối chiếu 15 bảng, 14 khóa ngoại và các index với model; chạy trên DB trống và chạy lại lần hai; kiểm tra has-pending-model-changes. Tái hiện lỗi 42P07 trên DB cũ tạo bằng EnsureCreated và ghi vào tài liệu. Một lần mô phỏng DB cũ ban đầu sai do thao tác dọn DB bị chồng lệnh, đã phát hiện qua log và làm lại đúng. (*Decision: Accepted*)
+
+## PROMPT-006 (Phase: DevOps & Tooling — PR #38)
+- **Prompt Summary:** Phân tích nguyên nhân xung đột giữa PR 36 và PR 37 khi merge song song, đề xuất cải tiến CI workflow ai-usage-sync và tạo bộ AI skill hỗ trợ review PR theo chuẩn SSI-10.
+- **Output Summary:** Bản cập nhật ai-usage-sync.yml có concurrency và nhánh tích lũy docs/ai-usage-sync, chuẩn hóa MERGE_DATE trong ai-usage-sync.mjs, cùng file .agents/skills/ssi10-pr-review/SKILL.md và AGENTS.md.
+- **Human Evaluation:** Đối chiếu trực tiếp với cấu hình Ruleset Protect main (SSI-10), kiểm tra lại công thức thuế VAT trên (TaxableBase + ServiceCharge) trong BillingCalculator.cs và khung giờ nửa mở trong ReservationRuleValidator.cs, bổ sung thêm git rebase --abort để tránh kẹt trạng thái rebase khi fallback. (*Decision: Modified*)
