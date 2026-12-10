@@ -21,3 +21,8 @@
 - **Prompt Summary:** Yêu cầu khảo sát repo theo CONTRIBUTING, chọn issue ready phù hợp, lập kế hoạch rồi triển khai #24 và dùng subagent review code.
 - **Output Summary:** Code cho routeAccess, RoleRoute, ForbiddenPage, interceptor 401, getApiErrorMessage, Toast, ConfirmModal, LoadingSpinner, formatVnd; một subagent reviewer đọc diff và đưa ra 4 góp ý nhỏ.
 - **Human Evaluation:** Đã đối chiếu ma trận role mới với bản cũ trong Layout, kiểm thử trên trình duyệt (403, 401 thường, 401 của login, trích message lỗi). Reviewer chỉ ra thiếu focus cho modal, aria-live thừa trong Toast, chuỗi key lặp trong AuthContext và LoginPage chưa dùng helper lỗi; đã sửa cả 4. Phát hiện thêm trường hợp 401 của login không được redirect. (*Decision: Modified*)
+
+## PROMPT-005 (Phase: Database — PR #35)
+- **Prompt Summary:** Yêu cầu nhận issue 14, phân tích code, sinh migration, đổi sang MigrateAsync, kiểm thử trên PostgreSQL local và mở PR theo quy trình CONTRIBUTING.
+- **Output Summary:** Lệnh dotnet ef sinh migration và snapshot, thay đổi một dòng trong Program.cs, ghi chú hướng dẫn trong README và CONTRIBUTING, các lệnh kiểm tra schema trong PostgreSQL.
+- **Human Evaluation:** Đối chiếu 15 bảng, 14 khóa ngoại và các index với model; chạy trên DB trống và chạy lại lần hai; kiểm tra has-pending-model-changes. Tái hiện lỗi 42P07 trên DB cũ tạo bằng EnsureCreated và ghi vào tài liệu. Một lần mô phỏng DB cũ ban đầu sai do thao tác dọn DB bị chồng lệnh, đã phát hiện qua log và làm lại đúng. (*Decision: Accepted*)
