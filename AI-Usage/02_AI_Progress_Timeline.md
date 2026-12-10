@@ -45,3 +45,15 @@
 - **Implementation:** `CONTRIBUTING.md`, `README.md`, `backend/src/RestaurantService.Api/Migrations/20261210152351_InitialCreate.Designer.cs`, `backend/src/RestaurantService.Api/Migrations/20261210152351_InitialCreate.cs`, `backend/src/RestaurantService.Api/Migrations/AppDbContextModelSnapshot.cs`, `backend/src/RestaurantService.Api/Program.cs` (PR #35, commit `32b96f5`).
 - **Verification:** dotnet build (Debug và Release) 0 lỗi; chạy API với AUTO_MIGRATE=true trên PostgreSQL 16 trống; truy vấn information_schema và pg_indexes; khởi động lần hai không tạo bảng; has-pending-model-changes không có thay đổi.
 - **Reflection:** Phải mô phỏng cả trường hợp DB cũ tạo bằng EnsureCreated vì đây là điểm gây lỗi cho cả nhóm khi chuyển sang migration.
+
+---
+
+## Entry AI-006 — chore(ci,agents): harden ai-usage-sync workflow & add SSI-10 PR review skill (2026-12-10)
+- **Initial state:** Khắc phục lỗi trùng mã AI-00X / kẹt skip-ci trong workflow ai-usage-sync và bổ sung Workspace Skill review PR cùng AGENTS.md cho nhóm SSI-10. (PR #38 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-006`).
+- **AI output:** Bản cập nhật ai-usage-sync.yml có concurrency và nhánh tích lũy docs/ai-usage-sync, chuẩn hóa MERGE_DATE trong ai-usage-sync.mjs, cùng file .agents/skills/ssi10-pr-review/SKILL.md và AGENTS.md.
+- **Human evaluation:** Đối chiếu trực tiếp với cấu hình Ruleset Protect main (SSI-10), kiểm tra lại công thức thuế VAT trên (TaxableBase + ServiceCharge) trong BillingCalculator.cs và khung giờ nửa mở trong ReservationRuleValidator.cs, bổ sung thêm git rebase --abort để tránh kẹt trạng thái rebase khi fallback.
+- **Decision:** **Modified**
+- **Implementation:** `.agents/skills/ssi10-pr-review/SKILL.md`, `.github/scripts/ai-usage-sync.mjs`, `.github/workflows/ai-usage-sync.yml`, `AGENTS.md` (PR #38, commit `9d81646`).
+- **Verification:** Kiểm tra cú pháp ai-usage-sync.mjs bằng node --check, kiểm tra khối AI-USAGE bằng ai-usage-check.mjs và theo dõi toàn bộ 6 GitHub Actions CI checks trên PR.
+- **Reflection:** Các workflow tự động mở PR trên nhánh có Ruleset cần tránh gắn skip-ci lên nhánh PR và phải gom về một nhánh tích lũy kèm concurrency group để tránh cấp trùng ID tuần tự.
