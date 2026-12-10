@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
+import { TOKEN_KEY, USER_KEY } from '../api/client';
 import type { AuthUser, UserRole } from '../types';
 
 interface AuthContextValue {
@@ -12,22 +13,22 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('ssi10_token'));
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState<AuthUser | null>(() => {
-    const raw = localStorage.getItem('ssi10_user');
+    const raw = localStorage.getItem(USER_KEY);
     return raw ? (JSON.parse(raw) as AuthUser) : null;
   });
 
   const login = (newToken: string, newUser: AuthUser) => {
-    localStorage.setItem('ssi10_token', newToken);
-    localStorage.setItem('ssi10_user', JSON.stringify(newUser));
+    localStorage.setItem(TOKEN_KEY, newToken);
+    localStorage.setItem(USER_KEY, JSON.stringify(newUser));
     setToken(newToken);
     setUser(newUser);
   };
 
   const logout = () => {
-    localStorage.removeItem('ssi10_token');
-    localStorage.removeItem('ssi10_user');
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
     setToken(null);
     setUser(null);
   };

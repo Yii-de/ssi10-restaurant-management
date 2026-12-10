@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '../api/client';
+import { apiClient, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { getDefaultRoute } from '../config/routeAccess';
 import type { LoginResponse, UserRole } from '../types';
 
 const DEMO_ACCOUNTS: { label: string; username: string; role: UserRole }[] = [
@@ -32,13 +33,9 @@ export const LoginPage: React.FC = () => {
         password,
       });
       login(data.token, data.user);
-      if (data.user.role === 'KitchenStaff') {
-        navigate('/kitchen-kds');
-      } else {
-        navigate('/tables-reservations');
-      }
-    } catch {
-      setError('Login failed. Verify backend API is running and seeded.');
+      navigate(getDefaultRoute(data.user.role));
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Login failed. Verify backend API is running and seeded.'));
     } finally {
       setLoading(false);
     }
