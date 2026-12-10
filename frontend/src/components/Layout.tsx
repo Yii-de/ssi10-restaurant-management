@@ -10,13 +10,12 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import type { UserRole } from '../types';
+import { getAllowedRoles } from '../config/routeAccess';
 
 interface NavItem {
   to: string;
   label: string;
   icon: React.ReactNode;
-  roles: UserRole[];
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -24,37 +23,31 @@ const NAV_ITEMS: NavItem[] = [
     to: '/tables-reservations',
     label: 'Tables & Reservations',
     icon: <LayoutGrid className="w-4 h-4" />,
-    roles: ['Administrator', 'RestaurantManager', 'Host', 'Waiter', 'Cashier'],
   },
   {
     to: '/pos-orders',
     label: 'Table Ordering (POS)',
     icon: <UtensilsCrossed className="w-4 h-4" />,
-    roles: ['Administrator', 'RestaurantManager', 'Waiter', 'Cashier'],
   },
   {
     to: '/kitchen-kds',
     label: 'Kitchen Display (KDS)',
     icon: <ChefHat className="w-4 h-4" />,
-    roles: ['Administrator', 'RestaurantManager', 'KitchenStaff', 'Waiter'],
   },
   {
     to: '/billing',
     label: 'Billing & Cashier',
     icon: <Receipt className="w-4 h-4" />,
-    roles: ['Administrator', 'RestaurantManager', 'Cashier', 'Waiter'],
   },
   {
     to: '/menu-xml',
     label: 'Menu & XML Exchange',
     icon: <FileCode2 className="w-4 h-4" />,
-    roles: ['Administrator', 'RestaurantManager', 'KitchenStaff', 'Cashier'],
   },
   {
     to: '/dashboard',
     label: 'Dashboard & Reports',
     icon: <BarChart3 className="w-4 h-4" />,
-    roles: ['Administrator', 'RestaurantManager', 'Cashier'],
   },
 ];
 
@@ -76,7 +69,7 @@ export const Layout: React.FC = () => {
             <p className="text-xs text-slate-400 mt-1">Ordering & Service System</p>
           </div>
           <nav className="p-3 space-y-1">
-            {NAV_ITEMS.filter((item) => hasRole(item.roles)).map((item) => (
+            {NAV_ITEMS.filter((item) => hasRole(getAllowedRoles(item.to))).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
