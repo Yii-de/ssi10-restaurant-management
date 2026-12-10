@@ -57,3 +57,15 @@
 - **Implementation:** `.agents/skills/ssi10-pr-review/SKILL.md`, `.github/scripts/ai-usage-sync.mjs`, `.github/workflows/ai-usage-sync.yml`, `AGENTS.md` (PR #38, commit `9d81646`).
 - **Verification:** Kiểm tra cú pháp ai-usage-sync.mjs bằng node --check, kiểm tra khối AI-USAGE bằng ai-usage-check.mjs và theo dõi toàn bộ 6 GitHub Actions CI checks trên PR.
 - **Reflection:** Các workflow tự động mở PR trên nhánh có Ruleset cần tránh gắn skip-ci lên nhánh PR và phải gom về một nhánh tích lũy kèm concurrency group để tránh cấp trùng ID tuần tự.
+
+---
+
+## Entry AI-007 — chore(agents): add Claude Code support (CLAUDE.md + PR review skill wrapper) (2026-12-10)
+- **Initial state:** Bổ sung hỗ trợ Claude Code cho bộ quy tắc AGENTS.md và skill review PR SSI-10. (PR #41 by @Yii-de).
+- **AI action:** Antigravity (Claude Opus 5.5) (`PROMPT-007`).
+- **AI output:** File CLAUDE.md import AGENTS.md, wrapper .claude/skills/ssi10-pr-review/SKILL.md trỏ về skill gốc, và ghi chú trong AGENTS.md.
+- **Human evaluation:** Chọn cách import và wrapper thay vì sao chép nội dung để tránh hai bản quy tắc lệch nhau theo thời gian.
+- **Decision:** **Accepted**
+- **Implementation:** `.claude/skills/ssi10-pr-review/SKILL.md`, `AGENTS.md`, `CLAUDE.md` (PR #41, commit `b599eb3`).
+- **Verification:** Kiểm tra khối AI-USAGE bằng ai-usage-check.mjs và theo dõi đủ CI checks trên PR.
+- **Reflection:** Với nhiều công cụ AI trong một nhóm, nên giữ một nguồn quy tắc duy nhất và chỉ dùng file trỏ cho từng công cụ.

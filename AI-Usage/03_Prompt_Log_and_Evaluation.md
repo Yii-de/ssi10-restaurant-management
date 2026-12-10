@@ -31,3 +31,8 @@
 - **Prompt Summary:** Phân tích nguyên nhân xung đột giữa PR 36 và PR 37 khi merge song song, đề xuất cải tiến CI workflow ai-usage-sync và tạo bộ AI skill hỗ trợ review PR theo chuẩn SSI-10.
 - **Output Summary:** Bản cập nhật ai-usage-sync.yml có concurrency và nhánh tích lũy docs/ai-usage-sync, chuẩn hóa MERGE_DATE trong ai-usage-sync.mjs, cùng file .agents/skills/ssi10-pr-review/SKILL.md và AGENTS.md.
 - **Human Evaluation:** Đối chiếu trực tiếp với cấu hình Ruleset Protect main (SSI-10), kiểm tra lại công thức thuế VAT trên (TaxableBase + ServiceCharge) trong BillingCalculator.cs và khung giờ nửa mở trong ReservationRuleValidator.cs, bổ sung thêm git rebase --abort để tránh kẹt trạng thái rebase khi fallback. (*Decision: Modified*)
+
+## PROMPT-007 (Phase: DevOps & Tooling — PR #41)
+- **Prompt Summary:** Yêu cầu làm cho Claude Code cũng nhận được AGENTS.md và skill review PR như Antigravity.
+- **Output Summary:** File CLAUDE.md import AGENTS.md, wrapper .claude/skills/ssi10-pr-review/SKILL.md trỏ về skill gốc, và ghi chú trong AGENTS.md.
+- **Human Evaluation:** Chọn cách import và wrapper thay vì sao chép nội dung để tránh hai bản quy tắc lệch nhau theo thời gian. (*Decision: Accepted*)
