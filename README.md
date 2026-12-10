@@ -23,7 +23,7 @@ Bài tập lớn môn **Tích hợp Hệ thống Phần mềm (Software Systems 
 docker compose up -d
 ```
 
-### Bước 2: Chạy Backend API (Tự động khởi tạo bảng & Seed dữ liệu Demo)
+### Bước 2: Chạy Backend API (Tự động chạy EF Core Migration & Seed dữ liệu Demo)
 ```powershell
 cd backend/src/RestaurantService.Api
 $env:AUTO_MIGRATE="true"
@@ -31,6 +31,13 @@ dotnet run --urls "http://localhost:5000"
 ```
 - Swagger UI: `http://localhost:5000/swagger`
 - Health Check: `http://localhost:5000/api/health`
+- Khi `AUTO_MIGRATE=true`, API gọi `MigrateAsync()` (áp dụng các migration trong `backend/src/RestaurantService.Api/Migrations/`) rồi seed dữ liệu.
+- **DB local cũ (tạo trước khi có migration bằng `EnsureCreated`)** sẽ báo lỗi `42P07: relation "..." already exists` vì chưa có bảng `__EFMigrationsHistory`. Xóa DB cũ rồi chạy lại: `docker compose down -v; docker compose up -d`.
+- Khi đổi entity/`AppDbContext`, tạo migration mới (cần `dotnet tool install --global dotnet-ef`):
+  ```powershell
+  cd backend/src/RestaurantService.Api
+  dotnet ef migrations add <TenMigration>
+  ```
 
 ### Bước 3: Chạy Frontend React SPA
 ```powershell

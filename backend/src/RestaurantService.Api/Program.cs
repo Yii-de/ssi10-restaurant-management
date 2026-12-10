@@ -95,7 +95,7 @@ if (string.Equals(Environment.GetEnvironmentVariable("AUTO_MIGRATE"), "true", St
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
     await DbSeeder.SeedAsync(db);
 }
 

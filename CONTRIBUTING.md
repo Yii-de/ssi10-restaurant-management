@@ -22,7 +22,7 @@ Tài liệu này quy định quy trình làm việc chuẩn trên GitHub cho nh�
    ```powershell
    docker compose up -d
    ```
-2. Chạy Backend API (tự tạo bảng & seed tài khoản Demo):
+2. Chạy Backend API (tự chạy EF Core Migration & seed tài khoản Demo; nếu DB local cũ báo lỗi `relation already exists`, xem hướng dẫn xóa DB trong README):
    ```powershell
    cd backend/src/RestaurantService.Api
    $env:AUTO_MIGRATE="true"
