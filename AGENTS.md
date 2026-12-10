@@ -46,4 +46,5 @@ Shared project guidelines for AI coding and review agents (Antigravity, Claude C
 
 ## 5. Specialized Workspace Skills
 
-- **PR Review & Merge:** `.agents/skills/ssi10-pr-review/SKILL.md` — full checklist and PowerShell/`gh` runbook for reviewing, approving, and merging PRs safely.
+- **PR Review & Merge:** `.agents/skills/ssi10-pr-review/SKILL.md` — full checklist and PowerShell/`gh` runbook for reviewing, approving, and merging PRs safely (canonical file).
+  - Claude Code loads it via the thin wrapper `.claude/skills/ssi10-pr-review/SKILL.md`; `CLAUDE.md` imports this file with `@AGENTS.md`. Always edit the canonical files, not the wrappers.
