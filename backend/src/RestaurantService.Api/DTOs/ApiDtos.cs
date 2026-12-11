@@ -61,6 +61,13 @@ public record OpenTableRequest(Guid RestaurantTableId, Guid? ReservationId = nul
 public record AddOrderLineRequest(Guid DishId, int Quantity, string? Note = null);
 public record UpdateKitchenStatusRequest(KitchenTicketStatus NewStatus, string? Reason = null);
 
+public record CreateMenuCategoryRequest(string Code, string Name, int DisplayOrder = 0);
+public record UpdateMenuCategoryRequest(string Code, string Name, int DisplayOrder, bool IsActive);
+public record CreateDishRequest(Guid MenuCategoryId, string Code, string Name, string? Description, decimal CurrentPrice);
+public record UpdateDishRequest(Guid MenuCategoryId, string Code, string Name, string? Description, decimal CurrentPrice);
+public record UpdateDishAvailabilityRequest(bool IsAvailable);
+public record PagedResultDto<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize);
+
 public record ApplyDiscountRequest(string DiscountCode);
 public record PayBillRequest(PaymentMethod Method, decimal Amount, string? ReferenceCode = null);
 public record ReopenBillRequest(string Reason);
