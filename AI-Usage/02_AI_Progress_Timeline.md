@@ -117,3 +117,15 @@
 - **Implementation:** `backend/src/RestaurantService.Api/Controllers/ReservationsController.cs`, `backend/src/RestaurantService.Api/Controllers/TablesController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #45, commit `a113e24`).
 - **Verification:** Chạy dotnet build -c Release đạt 0 warning/0 error, khởi chạy API kiểm chứng schema OpenAPI cho toàn bộ route mới và gọi HTTP test xác nhận RBAC 403 (Host/Cashier) cùng validation 400 (Capacity, DurationMinutes).
 - **Reflection:** Với Npgsql 10 và EF Core navigation kiểu List<T>, cần luôn chuẩn hóa DateTime sang UTC ở biên API và để ChangeTracker quản lý fixup quan hệ một-nhiều tránh trùng bản ghi trong JSON trả về.
+
+---
+
+## Entry AI-012 — Feat/i18 menu i18 hoan thien api menu crud sort fi (2026-12-11)
+- **Initial state:** Hoàn thiện Menu CRUD, sort/filter/pagination và lịch sử giá món cho Issue #18 (PR #47 by @Syo2511).
+- **AI action:** GitHub Copilot (`PROMPT-012`).
+- **AI output:** Bổ sung endpoint CRUD và cập nhật availability theo role; thêm phân trang, sắp xếp, lịch sử giá; sửa Swagger Bearer security và lỗi lưu giá khi cập nhật món.
+- **Human evaluation:** Đã rà soát thay đổi, build Release và kiểm tra Swagger. Kiểm thử local xác nhận giá cũ được đóng hiệu lực, giá mới được lưu và cập nhật CurrentPrice. Kiểm tra API role qua Swagger theo xác nhận của người dùng.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Controllers/MenuController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #47, commit `1bab286`).
+- **Verification:** dotnet build backend/RestaurantService.sln -c Release — thành công, 0 lỗi, 2 cảnh báo NU1903. dotnet test backend/RestaurantService.sln -c Release — exit code 0; repository chưa có test project. Kiểm thử API local và Swagger thủ công.
+- **Reflection:** Ghi nhận giá mới tường minh trong DbContext giúp EF Core phân biệt đúng INSERT với UPDATE cho lịch sử giá.

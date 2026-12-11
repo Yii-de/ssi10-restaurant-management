@@ -56,3 +56,8 @@
 - **Prompt Summary:** Yêu cầu nhận và hoàn thành Issue #17 theo đúng đặc tả SSI-10 gồm CRUD khu vực/bàn ăn (kiểm tra trùng Code 409, RBAC Manager/Admin), lọc & phân trang đặt bàn, và các endpoint check-in/cancel/no-show có ghi StatusHistory.
 - **Output Summary:** Các record DTO mới trong ApiDtos.cs (PagedResultDto, SaveDiningAreaRequest, SaveRestaurantTableRequest, UpdateTableStatusRequest, UpdateReservationRequest, ReservationActionRequest) và toàn bộ endpoint trong TablesController.cs cùng ReservationsController.cs.
 - **Human Evaluation:** Rà soát phát hiện 2 lỗi tiềm ẩn trước khi commit: (1) truy vấn ngày và StartTime kiểu Unspecified gửi vào cột timestamp with time zone của Npgsql 10 sẽ ném ArgumentException nên đã bổ sung NormalizeUtc; (2) gọi thủ công table.Reservations.Add sau db.Reservations.Add trên List<Reservation> gây nhân đôi phần tử do EF Core relationship fixup nên đã bỏ thao tác thêm trùng và dùng ChangeTracker.DetectChanges(). (*Decision: Modified*)
+
+## PROMPT-012 (Phase: Backend API — PR #47)
+- **Prompt Summary:** Triển khai và kiểm tra API quản lý danh mục, món ăn, phân trang, sắp xếp, lịch sử giá và xác thực Bearer trên Swagger.
+- **Output Summary:** Bổ sung endpoint CRUD và cập nhật availability theo role; thêm phân trang, sắp xếp, lịch sử giá; sửa Swagger Bearer security và lỗi lưu giá khi cập nhật món.
+- **Human Evaluation:** Đã rà soát thay đổi, build Release và kiểm tra Swagger. Kiểm thử local xác nhận giá cũ được đóng hiệu lực, giá mới được lưu và cập nhật CurrentPrice. Kiểm tra API role qua Swagger theo xác nhận của người dùng. (*Decision: Modified*)
