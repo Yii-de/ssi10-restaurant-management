@@ -11,7 +11,7 @@ namespace RestaurantService.Api.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/menu")]
-public class MenuController(AppDbContext db) : ControllerBase
+public class MenuController(AppDbContext db, ILogger<MenuController> logger) : ControllerBase
 {
     private const int MaxPageSize = 100;
 
@@ -203,7 +203,7 @@ public class MenuController(AppDbContext db) : ControllerBase
             foreach (var activePrice in dish.PriceHistory.Where(p => p.EffectiveTo is null))
                 activePrice.EffectiveTo = now;
 
-            dish.PriceHistory.Add(new DishPrice
+            db.DishPrices.Add(new DishPrice
             {
                 DishId = dish.Id,
                 Price = request.CurrentPrice,
@@ -212,7 +212,16 @@ public class MenuController(AppDbContext db) : ControllerBase
             dish.CurrentPrice = request.CurrentPrice;
         }
 
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            logger.LogWarning(exception, "Concurrent update detected for dish {DishId}.", dishId);
+            return Conflict(new { message = "The dish was changed by another request. Reload it and try again." });
+        }
+
         return Ok(dish);
     }
 
