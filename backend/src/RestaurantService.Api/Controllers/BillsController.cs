@@ -178,7 +178,10 @@ public class BillsController(AppDbContext db) : ControllerBase
         if (order.Bill is { Status: BillStatus.Paid })
             return Conflict(new { message = "Paid bills cannot be recalculated without Manager authorization." });
 
-        var calc = BillingCalculator.Calculate(order.Lines, order.Bill?.Discount);
+        var linkedDiscount = order.Bill?.Discount;
+        var discountForCalculation = linkedDiscount is { IsActive: true } &&
+            IsDiscountInValidityPeriod(linkedDiscount, DateTime.UtcNow) ? linkedDiscount : null;
+        var calc = BillingCalculator.Calculate(order.Lines, discountForCalculation);
 
         if (order.Bill is null)
         {
@@ -197,6 +200,10 @@ public class BillsController(AppDbContext db) : ControllerBase
         }
         else
         {
+            if (linkedDiscount is not null &&
+                (discountForCalculation is null || calc.SubTotal < linkedDiscount.MinOrderAmount))
+                order.Bill.Discount = null;
+
             order.Bill.SubTotal = calc.SubTotal;
             order.Bill.DiscountAmount = calc.DiscountAmount;
             order.Bill.ServiceCharge = calc.ServiceCharge;
@@ -231,8 +238,7 @@ public class BillsController(AppDbContext db) : ControllerBase
         if (discount is null)
             return BadRequest(new { message = "Invalid or inactive discount code." });
 
-        var now = DateTime.UtcNow;
-        if (now < discount.ValidFrom || now >= discount.ValidTo)
+        if (!IsDiscountInValidityPeriod(discount, DateTime.UtcNow))
             return BadRequest(new { message = "Discount code is outside its validity period." });
 
         var calc = BillingCalculator.Calculate(bill.Order!.Lines, discount);
@@ -249,6 +255,9 @@ public class BillsController(AppDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         return Ok(bill);
     }
+
+    private static bool IsDiscountInValidityPeriod(Discount discount, DateTime utcNow) =>
+        discount.ValidFrom <= utcNow && utcNow < discount.ValidTo;
 
     [Authorize(Roles = $"{UserRoles.Cashier},{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
     [HttpPost("{id:guid}/pay")]
