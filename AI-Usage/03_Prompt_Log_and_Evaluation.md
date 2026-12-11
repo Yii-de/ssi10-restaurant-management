@@ -71,3 +71,8 @@
 - **Prompt Summary:** Chia công việc theo endpoint, kiểm chứng luồng thu tiền và reopen, tái hiện và sửa P1 kiểm tra mã khi refresh cùng P2 độ chính xác lọc ngày, rồi rà lại Definition of Done trên HEAD.
 - **Output Summary:** Codex tạo endpoint và DTO, bổ sung kiểm tra điều kiện mã, sửa refresh để gỡ mã mất điều kiện và tính lại tổng, bảo toàn biên ngày khi truy vấn PostgreSQL, chạy kiểm thử và cập nhật bản nháp PR.
 - **Human Evaluation:** Chủ nhánh xác nhận claim Issue #20 và chỉ định phạm vi công việc. Kết quả build, HTTP, SQL và kiểm tra diff trong bản nháp do agent thực hiện. Chưa ghi nhận kiểm thử thủ công hoặc phê duyệt kỹ thuật độc lập từ người. (*Decision: Modified*)
+
+## PROMPT-015 (Phase: Backend API — PR #48)
+- **Prompt Summary:** Yêu cầu nhận và triển khai Issue #19 gồm GET /api/orders lọc theo status/tableId, PATCH/DELETE dòng món Draft, vá OpenTable kiểm tra ReservationId + chuyển CheckedIn, vá SendToKitchen kiểm tra Order.Status == Open, và tạo GET /api/status-history.
+- **Output Summary:** Các record UpdateOrderLineRequest và StatusHistoryDto trong ApiDtos.cs, bản nâng cấp đầy đủ OrdersController.cs, và file mới StatusHistoryController.cs có LEFT JOIN Users kèm tùy chọn includeRelated cho Order.
+- **Human Evaluation:** Đối chiếu chặt chẽ với BillsController.cs (Issue #20 đang làm song song) để giữ phạm vi sửa đúng 3 file không gây xung đột nhánh; kiểm tra thêm các biên nghiệp vụ trên OpenTable (Reservation gán nhầm bàn khác trả 400, Reservation đã hủy hoặc đã gắn Order khác trả 409, bàn Inactive trả 409) và bổ sung ChangedByUserId còn thiếu ở SendToKitchen. (*Decision: Modified*)

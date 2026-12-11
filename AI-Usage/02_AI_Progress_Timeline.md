@@ -153,3 +153,15 @@
 - **Implementation:** `backend/src/RestaurantService.Api/Controllers/BillsController.cs`, `backend/src/RestaurantService.Api/Controllers/DiscountsController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #50, commit `c5feb32`).
 - **Verification:** Agent build Release bằng SDK 10.0.405 tại a122927 với 0 lỗi và 1 cảnh báo NU1903. P1 đạt 9/9, P2 đạt 24/24 gồm OpenAPI, luồng thu tiền và reopen đạt 20/20. SQL xác nhận ba mốc StatusHistory, khoản thu Voided và khoản thu Completed theo tổng chuẩn. Tái sử dụng bằng chứng frontend, XML/XSD và hồi quy endpoint từ review trước. GitHub CI và Docker image build còn chờ.
 - **Reflection:** Cần kiểm tra điều kiện mã ở cả đường áp mã và đường refresh, đồng thời đối chiếu độ chính xác timestamp của API với độ chính xác lưu trữ của PostgreSQL.
+
+---
+
+## Entry AI-015 — feat(orders,audit): complete POS order workflow and status history API (#19) (2026-12-11)
+- **Initial state:** Hoàn thiện API luồng Orders POS (GET list, sửa/xóa dòng Draft, vá OpenTable check-in Reservation và SendToKitchen) cùng API truy vấn StatusHistory cho Issue #19. (PR #48 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-015`).
+- **AI output:** Các record UpdateOrderLineRequest và StatusHistoryDto trong ApiDtos.cs, bản nâng cấp đầy đủ OrdersController.cs, và file mới StatusHistoryController.cs có LEFT JOIN Users kèm tùy chọn includeRelated cho Order.
+- **Human evaluation:** Đối chiếu chặt chẽ với BillsController.cs (Issue #20 đang làm song song) để giữ phạm vi sửa đúng 3 file không gây xung đột nhánh; kiểm tra thêm các biên nghiệp vụ trên OpenTable (Reservation gán nhầm bàn khác trả 400, Reservation đã hủy hoặc đã gắn Order khác trả 409, bàn Inactive trả 409) và bổ sung ChangedByUserId còn thiếu ở SendToKitchen.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Controllers/OrdersController.cs`, `backend/src/RestaurantService.Api/Controllers/StatusHistoryController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #48, commit `5495e31`).
+- **Verification:** Chạy dotnet build -c Release đạt 0 warning/0 error, khởi chạy API kiểm tra schema OpenAPI cho 7 route của Orders và StatusHistory, gọi HTTP kiểm chứng các mã 401, 403 (Cashier/KitchenStaff) và 400 (Quantity <= 0, payload rỗng).
+- **Reflection:** Khi thiết kế API truy vấn nhật ký kiểm toán StatusHistory không có khóa ngoại navigation sang Users, việc LEFT JOIN trả kèm tên và vai trò người thao tác ngay ở DTO giúp Frontend hiển thị audit log rõ ràng mà không phải gọi thêm API phụ.
