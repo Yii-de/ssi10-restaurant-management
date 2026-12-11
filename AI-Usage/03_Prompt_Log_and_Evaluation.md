@@ -36,3 +36,8 @@
 - **Prompt Summary:** Yêu cầu làm cho Claude Code cũng nhận được AGENTS.md và skill review PR như Antigravity.
 - **Output Summary:** File CLAUDE.md import AGENTS.md, wrapper .claude/skills/ssi10-pr-review/SKILL.md trỏ về skill gốc, và ghi chú trong AGENTS.md.
 - **Human Evaluation:** Chọn cách import và wrapper thay vì sao chép nội dung để tránh hai bản quy tắc lệch nhau theo thời gian. (*Decision: Accepted*)
+
+## PROMPT-008 (Phase: Database — PR #46)
+- **Prompt Summary:** Yêu cầu đọc controller và công thức hóa đơn, thiết kế cơ cấu dữ liệu, viết seeder idempotent dùng BillingCalculator, rồi kiểm chứng bằng DB tạm, API và SQL.
+- **Output Summary:** Phương thức SeedHistoricalDataAsync cùng các hàm hỗ trợ trong DbSeeder.cs, các truy vấn SQL kiểm tra thời gian, công thức hóa đơn, trùng mã và đối chiếu KPI.
+- **Human Evaluation:** Đối chiếu API với SQL cho dashboard và drilldown, tính tay 3 hóa đơn, kiểm tra bằng SQL độc lập 40 hóa đơn, thứ tự thời gian, trùng mã, chồng lấn đặt bàn, chạy lại lần hai không thêm bản ghi. Một lệnh kiểm tra drilldown theo món ban đầu bị lỗi dấu nháy PowerShell làm dishId rỗng nên bị loại, đã chạy lại đúng. Ghi lại các phát hiện về múi giờ, cửa sổ 30 ngày và hiệu lực discount. (*Decision: Modified*)

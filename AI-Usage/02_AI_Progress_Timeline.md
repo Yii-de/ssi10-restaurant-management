@@ -69,3 +69,15 @@
 - **Implementation:** `.claude/skills/ssi10-pr-review/SKILL.md`, `AGENTS.md`, `CLAUDE.md` (PR #41, commit `b599eb3`).
 - **Verification:** Kiểm tra khối AI-USAGE bằng ai-usage-check.mjs và theo dõi đủ CI checks trên PR.
 - **Reflection:** Với nhiều công cụ AI trong một nhóm, nên giữ một nguồn quy tắc duy nhất và chỉ dùng file trỏ cho từng công cụ.
+
+---
+
+## Entry AI-008 — feat(seed): rich historical seed data for dashboard (#16) (2026-12-11)
+- **Initial state:** Viết seed dữ liệu lịch sử cho dashboard (đơn, hóa đơn, phiếu bếp, thanh toán, đặt bàn) trong DbSeeder cho issue #16. (PR #46 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-008`).
+- **AI output:** Phương thức SeedHistoricalDataAsync cùng các hàm hỗ trợ trong DbSeeder.cs, các truy vấn SQL kiểm tra thời gian, công thức hóa đơn, trùng mã và đối chiếu KPI.
+- **Human evaluation:** Đối chiếu API với SQL cho dashboard và drilldown, tính tay 3 hóa đơn, kiểm tra bằng SQL độc lập 40 hóa đơn, thứ tự thời gian, trùng mã, chồng lấn đặt bàn, chạy lại lần hai không thêm bản ghi. Một lệnh kiểm tra drilldown theo món ban đầu bị lỗi dấu nháy PowerShell làm dishId rỗng nên bị loại, đã chạy lại đúng. Ghi lại các phát hiện về múi giờ, cửa sổ 30 ngày và hiệu lực discount.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Data/DbSeeder.cs` (PR #46, commit `8467d90`).
+- **Verification:** dotnet build Release 0 lỗi; chạy API với AUTO_MIGRATE trên PostgreSQL 16 tạm; truy vấn SQL; gọi dashboard và drilldown; chạy lần hai kiểm tra idempotent; git diff chỉ có DbSeeder.cs.
+- **Reflection:** Phải xây dựng mốc thời gian ngược từ lúc thanh toán thì mới đảm bảo thứ tự hợp lệ; và cần kiểm tra bằng truy vấn độc lập thay vì tin vào việc đã gọi BillingCalculator.
