@@ -106,6 +106,18 @@ public record DiscountDto(
     DateTime ValidTo
 );
 
+public record CreateDiscountRequest(
+    string Code,
+    string Name,
+    string Type,
+    decimal Value,
+    DateTime? ValidFrom,
+    DateTime? ValidTo,
+    decimal MinOrderAmount = 0m,
+    decimal? MaxDiscountAmount = null,
+    bool IsActive = true
+);
+
 public record XmlValidationErrorItem(int LineNumber, int LinePosition, string Severity, string Message);
 public record XmlImportResultDto(bool IsValid, int ImportedBillsCount, List<XmlValidationErrorItem> Errors);
 
