@@ -231,7 +231,14 @@ public class BillsController(AppDbContext db) : ControllerBase
         if (discount is null)
             return BadRequest(new { message = "Invalid or inactive discount code." });
 
+        var now = DateTime.UtcNow;
+        if (now < discount.ValidFrom || now >= discount.ValidTo)
+            return BadRequest(new { message = "Discount code is outside its validity period." });
+
         var calc = BillingCalculator.Calculate(bill.Order!.Lines, discount);
+        if (calc.SubTotal < discount.MinOrderAmount)
+            return BadRequest(new { message = "Order subtotal does not meet the discount's minimum order amount." });
+
         bill.DiscountId = discount.Id;
         bill.SubTotal = calc.SubTotal;
         bill.DiscountAmount = calc.DiscountAmount;
