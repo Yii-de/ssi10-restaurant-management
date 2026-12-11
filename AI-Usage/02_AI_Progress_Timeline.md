@@ -69,3 +69,63 @@
 - **Implementation:** `.claude/skills/ssi10-pr-review/SKILL.md`, `AGENTS.md`, `CLAUDE.md` (PR #41, commit `b599eb3`).
 - **Verification:** Kiểm tra khối AI-USAGE bằng ai-usage-check.mjs và theo dõi đủ CI checks trên PR.
 - **Reflection:** Với nhiều công cụ AI trong một nhóm, nên giữ một nguồn quy tắc duy nhất và chỉ dùng file trỏ cho từng công cụ.
+
+---
+
+## Entry AI-008 — feat(seed): rich historical seed data for dashboard (#16) (2026-12-11)
+- **Initial state:** Viết seed dữ liệu lịch sử cho dashboard (đơn, hóa đơn, phiếu bếp, thanh toán, đặt bàn) trong DbSeeder cho issue #16. (PR #46 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-008`).
+- **AI output:** Phương thức SeedHistoricalDataAsync cùng các hàm hỗ trợ trong DbSeeder.cs, các truy vấn SQL kiểm tra thời gian, công thức hóa đơn, trùng mã và đối chiếu KPI.
+- **Human evaluation:** Đối chiếu API với SQL cho dashboard và drilldown, tính tay 3 hóa đơn, kiểm tra bằng SQL độc lập 40 hóa đơn, thứ tự thời gian, trùng mã, chồng lấn đặt bàn, chạy lại lần hai không thêm bản ghi. Một lệnh kiểm tra drilldown theo món ban đầu bị lỗi dấu nháy PowerShell làm dishId rỗng nên bị loại, đã chạy lại đúng. Ghi lại các phát hiện về múi giờ, cửa sổ 30 ngày và hiệu lực discount.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Data/DbSeeder.cs` (PR #46, commit `8467d90`).
+- **Verification:** dotnet build Release 0 lỗi; chạy API với AUTO_MIGRATE trên PostgreSQL 16 tạm; truy vấn SQL; gọi dashboard và drilldown; chạy lần hai kiểm tra idempotent; git diff chỉ có DbSeeder.cs.
+- **Reflection:** Phải xây dựng mốc thời gian ngược từ lúc thanh toán thì mới đảm bảo thứ tự hợp lệ; và cần kiểm tra bằng truy vấn độc lập thay vì tin vào việc đã gọi BillingCalculator.
+
+---
+
+## Entry AI-009 — chore(agents): upgrade Claude Code PR review skill adapter and Bash runbook (2026-12-11)
+- **Initial state:** Hoàn thiện skill ssi10-pr-review tương thích song song cho Claude Code (Git Bash, frontmatter allowed-tools, argument routing) và Antigravity (PowerShell) theo kiến trúc Single-Source. (PR #43 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-009`).
+- **AI output:** Bản nâng cấp adapter .claude/skills/ssi10-pr-review/SKILL.md (allowed-tools word-boundary, argument-hint, $ARGUMENTS, Bash heredoc rules) và bổ sung lệnh Bash song song vào .agents/skills/ssi10-pr-review/SKILL.md.
+- **Human evaluation:** Kiểm tra thực tế cơ chế chạy Git Bash trên Windows của công cụ Bash trong Claude Code để tránh lỗi cú pháp PowerShell here-string, đồng thời giới hạn allowed-tools chỉ ở nhóm lệnh đọc để đảm bảo an toàn trước khi approve hoặc merge.
+- **Decision:** **Accepted**
+- **Implementation:** `.agents/skills/ssi10-pr-review/SKILL.md`, `.claude/skills/ssi10-pr-review/SKILL.md`, `AGENTS.md` (PR #43, commit `ec3396a`).
+- **Verification:** Chạy thử node .github/scripts/ai-usage-check.mjs xác nhận hợp lệ 9 trường AI-USAGE và theo dõi 5 CI checks trên GitHub Actions.
+- **Reflection:** Khi dùng chung một canonical skill giữa nhiều AI coding agent trên Windows, cần tách biệt rõ quy tắc nghiệp vụ dùng chung và cú pháp shell đặc thù (PowerShell vs Git Bash) ở tầng adapter.
+
+---
+
+## Entry AI-010 — feat(api): add GlobalExceptionMiddleware and Swagger Bearer auth (#15) (2026-12-11)
+- **Initial state:** Xây dựng GlobalExceptionMiddleware chuẩn hóa JSON lỗi HTTP (400/401/403/404/409/500) và cấu hình Swagger Bearer SecurityRequirement trên .NET 10 / Swashbuckle 11. (PR #44 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-010`).
+- **AI output:** File GlobalExceptionMiddleware.cs xử lý exception + empty status codes (401/403/404), cấu hình InvalidModelStateResponseFactory và OpenApiSecuritySchemeReference trong Program.cs.
+- **Human evaluation:** Khi chạy kiểm thử thực tế ở chế độ Production không bật DB, phát hiện bản nháp đầu tiên ánh xạ InvalidOperationException sang 409 khiến lỗi kết nối EF Core/Npgsql bị trả nhầm 409 thay vì 500; đã chỉnh lại để chỉ ánh xạ DbUpdateConcurrencyException và PostgresException nhóm 23xxx sang 409, còn lỗi kết nối/hệ thống trả đúng 500 với detail=null.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Middleware/GlobalExceptionMiddleware.cs`, `backend/src/RestaurantService.Api/Program.cs` (PR #44, commit `6703f37`).
+- **Verification:** Chạy dotnet build -c Release (0 warning, 0 error), kiểm tra /swagger/v1/swagger.json có global security Bearer, và gọi HTTP kiểm chứng đủ các mã 400, 401, 403 (Cashier), 404, 500 (Production detail=null).
+- **Reflection:** Luôn phải chạy thử API ở chế độ Production với tình huống lỗi DB thật để kiểm chứng cách EF Core bọc exception trước khi chốt bảng ánh xạ mã lỗi HTTP.
+
+---
+
+## Entry AI-011 — feat(tables,reservations): complete areas/tables CRUD and reservation lifecycle (#17) (2026-12-11)
+- **Initial state:** Hoàn thiện API CRUD DiningAreas/RestaurantTables và vòng đời Reservations (filter, pagination, update, check-in mở Order, cancel, no-show, StatusHistory) cho Issue #17. (PR #45 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-011`).
+- **AI output:** Các record DTO mới trong ApiDtos.cs (PagedResultDto, SaveDiningAreaRequest, SaveRestaurantTableRequest, UpdateTableStatusRequest, UpdateReservationRequest, ReservationActionRequest) và toàn bộ endpoint trong TablesController.cs cùng ReservationsController.cs.
+- **Human evaluation:** Rà soát phát hiện 2 lỗi tiềm ẩn trước khi commit: (1) truy vấn ngày và StartTime kiểu Unspecified gửi vào cột timestamp with time zone của Npgsql 10 sẽ ném ArgumentException nên đã bổ sung NormalizeUtc; (2) gọi thủ công table.Reservations.Add sau db.Reservations.Add trên List<Reservation> gây nhân đôi phần tử do EF Core relationship fixup nên đã bỏ thao tác thêm trùng và dùng ChangeTracker.DetectChanges().
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Controllers/ReservationsController.cs`, `backend/src/RestaurantService.Api/Controllers/TablesController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #45, commit `a113e24`).
+- **Verification:** Chạy dotnet build -c Release đạt 0 warning/0 error, khởi chạy API kiểm chứng schema OpenAPI cho toàn bộ route mới và gọi HTTP test xác nhận RBAC 403 (Host/Cashier) cùng validation 400 (Capacity, DurationMinutes).
+- **Reflection:** Với Npgsql 10 và EF Core navigation kiểu List<T>, cần luôn chuẩn hóa DateTime sang UTC ở biên API và để ChangeTracker quản lý fixup quan hệ một-nhiều tránh trùng bản ghi trong JSON trả về.
+
+---
+
+## Entry AI-012 — Feat/i18 menu i18 hoan thien api menu crud sort fi (2026-12-11)
+- **Initial state:** Hoàn thiện Menu CRUD, sort/filter/pagination và lịch sử giá món cho Issue #18 (PR #47 by @Syo2511).
+- **AI action:** GitHub Copilot (`PROMPT-012`).
+- **AI output:** Bổ sung endpoint CRUD và cập nhật availability theo role; thêm phân trang, sắp xếp, lịch sử giá; sửa Swagger Bearer security và lỗi lưu giá khi cập nhật món.
+- **Human evaluation:** Đã rà soát thay đổi, build Release và kiểm tra Swagger. Kiểm thử local xác nhận giá cũ được đóng hiệu lực, giá mới được lưu và cập nhật CurrentPrice. Kiểm tra API role qua Swagger theo xác nhận của người dùng.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Controllers/MenuController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #47, commit `1bab286`).
+- **Verification:** dotnet build backend/RestaurantService.sln -c Release — thành công, 0 lỗi, 2 cảnh báo NU1903. dotnet test backend/RestaurantService.sln -c Release — exit code 0; repository chưa có test project. Kiểm thử API local và Swagger thủ công.
+- **Reflection:** Ghi nhận giá mới tường minh trong DbContext giúp EF Core phân biệt đúng INSERT với UPDATE cho lịch sử giá.

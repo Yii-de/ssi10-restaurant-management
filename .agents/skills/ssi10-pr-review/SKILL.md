@@ -12,7 +12,7 @@ Follow this runbook whenever reviewing or merging Pull Requests in `Yii-de/ssi10
 
 ---
 
-## 1. Gather Context First (PowerShell + `gh`)
+## 1. Gather Context First (`gh` CLI)
 
 1. List open PRs and check the active reviewer identity:
    ```powershell
@@ -40,8 +40,9 @@ Verify every item before approving:
   - Feature PR body starts with `Closes #<issue>`.
 - **Strict `AI-Usage/` Immutability on Feature Branches:**
   - Feature PRs **MUST NOT** modify any file inside `AI-Usage/*.md` directly (only automated `docs/ai-usage-sync` PRs may touch `AI-Usage/`).
-- **`AI-USAGE` Metadata & Secret Scan:**
+- **`AI-USAGE` Metadata & Secret Scan (`.github/scripts/ai-usage-check.mjs`):**
   - PR body contains a complete `<!-- AI-USAGE-START ... AI-USAGE-END -->` block.
+  - When `used_ai: true`, all 9 fields (`ai_tool`, `phase`, `purpose`, `prompt_summary`, `ai_output`, `human_evaluation`, `decision`, `verification`, `reflection`) must be filled with real values (no `<...>` template placeholders), and `decision` must be one of `Accepted | Modified | Rejected | Learning only`.
   - Zero real passwords, DB connection URIs with credentials, live JWTs, or API keys anywhere in the diff or PR body.
 - **Required CI Checks (Ruleset `Protect main (SSI-10)`):**
   - `Validate AI-Usage Block & Secret Scan`
@@ -82,24 +83,39 @@ Check all changed code against these non-negotiable project rules:
 
 ---
 
-## 4. Submitting Reviews & Merging Safely on Windows PowerShell
+## 4. Submitting Reviews & Merging Safely (PowerShell & Bash)
 
-1. **Always use single-quoted PowerShell here-strings (`@' ... '@`)** for review bodies so PowerShell does not strip markdown backticks or escape sequences like `` `t ``:
-   ```powershell
-   $reviewBody = @'
-   LGTM! Đã đối chiếu đầy đủ checklist kỹ thuật của Issue #<I> và quy chuẩn SSI-10:
-   - ...
-   '@
-   gh pr review <N> --approve --body "$reviewBody"
-   ```
-   *(If the PR has blocking defects, use `--request-changes` instead of `--approve`. Never attempt `--approve` if the logged-in `gh` account is also the PR author — use `--comment` and inform the user.)*
-2. **Wait for Required Checks & Squash-Merge** (only merge when the user asks to merge):
-   ```powershell
-   gh pr checks <N> --watch --fail-fast
-   if ($LASTEXITCODE -eq 0) { gh pr merge <N> --squash --delete-branch }
-   git checkout main
-   git pull --ff-only origin main
-   ```
+1. **Quote review bodies safely so backticks and markdown are never stripped or expanded:**
+   - **Windows PowerShell (Antigravity / PowerShell terminal)** — use single-quoted here-strings (`@' ... '@`):
+     ```powershell
+     $reviewBody = @'
+     LGTM! Đã đối chiếu đầy đủ checklist kỹ thuật của Issue #<I> và quy chuẩn SSI-10:
+     - ...
+     '@
+     gh pr review <N> --approve --body "$reviewBody"
+     ```
+   - **Bash / Git Bash (Claude Code `Bash` tool / Linux / macOS)** — use single-quoted heredocs with `--body-file -`:
+     ```bash
+     gh pr review <N> --approve --body-file - <<'EOF'
+     LGTM! Đã đối chiếu đầy đủ checklist kỹ thuật của Issue #<I> và quy chuẩn SSI-10:
+     - ...
+     EOF
+     ```
+   *(If the PR has blocking defects, use `--request-changes` instead of `--approve` and list exact `file:line` fixes required. Never attempt `--approve` or `--request-changes` if the logged-in `gh` account is also the PR author — use `--comment` and inform the user.)*
+
+2. **Wait for Required Checks & Squash-Merge** (only merge when the user explicitly asks to merge):
+   - **Windows PowerShell:**
+     ```powershell
+     gh pr checks <N> --watch --fail-fast
+     if ($LASTEXITCODE -eq 0) { gh pr merge <N> --squash --delete-branch }
+     git checkout main
+     git pull --ff-only origin main
+     ```
+   - **Bash / Git Bash:**
+     ```bash
+     gh pr checks <N> --watch --fail-fast && gh pr merge <N> --squash --delete-branch
+     git checkout main && git pull --ff-only origin main
+     ```
    Never use `--admin` to bypass failing or missing checks unless explicitly instructed by the repository owner.
 
 ---
@@ -118,4 +134,4 @@ When `AI_USAGE_SYNC_TOKEN` is not configured, `.github/workflows/ai-usage-sync.y
    git push --force-with-lease origin docs/ai-usage-sync
    git checkout main
    ```
-3. Approve (`gh pr review <N> --approve --body "$reviewBody"`), wait for `gh pr checks <N> --watch --fail-fast`, squash-merge with `--delete-branch`, and `git pull --ff-only origin main`.
+3. Submit approval using the shell-appropriate quoting from **Section 4** (PowerShell `@' ... '@` or Bash `--body-file - <<'EOF'`), wait for `gh pr checks <N> --watch --fail-fast`, squash-merge with `--delete-branch`, and `git pull --ff-only origin main`.

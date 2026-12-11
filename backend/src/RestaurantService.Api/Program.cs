@@ -1,10 +1,13 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using RestaurantService.Api.Data;
+using RestaurantService.Api.Middleware;
 using RestaurantService.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +17,25 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+    })
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? "Invalid input value." : e.ErrorMessage)
+                .ToList();
+
+            var traceId = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+            var payload = new ApiErrorResponse(
+                StatusCodes.Status400BadRequest,
+                errors.FirstOrDefault() ?? "Request validation failed.",
+                errors.Count > 1 ? string.Join(" | ", errors) : null,
+                traceId);
+
+            return new BadRequestObjectResult(payload);
+        };
     });
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -74,16 +96,23 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Enter your JWT token"
+        Description = "Paste your JWT token below (without the 'Bearer ' prefix)."
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
 
 var app = builder.Build();
 
+app.UseCors("DefaultCors");
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
 app.UseSwagger();
 app.UseSwaggerUI();
 
-app.UseCors("DefaultCors");
 app.UseAuthentication();
 app.UseAuthorization();
 

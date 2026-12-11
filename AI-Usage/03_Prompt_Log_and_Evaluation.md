@@ -36,3 +36,28 @@
 - **Prompt Summary:** Yêu cầu làm cho Claude Code cũng nhận được AGENTS.md và skill review PR như Antigravity.
 - **Output Summary:** File CLAUDE.md import AGENTS.md, wrapper .claude/skills/ssi10-pr-review/SKILL.md trỏ về skill gốc, và ghi chú trong AGENTS.md.
 - **Human Evaluation:** Chọn cách import và wrapper thay vì sao chép nội dung để tránh hai bản quy tắc lệch nhau theo thời gian. (*Decision: Accepted*)
+
+## PROMPT-008 (Phase: Database — PR #46)
+- **Prompt Summary:** Yêu cầu đọc controller và công thức hóa đơn, thiết kế cơ cấu dữ liệu, viết seeder idempotent dùng BillingCalculator, rồi kiểm chứng bằng DB tạm, API và SQL.
+- **Output Summary:** Phương thức SeedHistoricalDataAsync cùng các hàm hỗ trợ trong DbSeeder.cs, các truy vấn SQL kiểm tra thời gian, công thức hóa đơn, trùng mã và đối chiếu KPI.
+- **Human Evaluation:** Đối chiếu API với SQL cho dashboard và drilldown, tính tay 3 hóa đơn, kiểm tra bằng SQL độc lập 40 hóa đơn, thứ tự thời gian, trùng mã, chồng lấn đặt bàn, chạy lại lần hai không thêm bản ghi. Một lệnh kiểm tra drilldown theo món ban đầu bị lỗi dấu nháy PowerShell làm dishId rỗng nên bị loại, đã chạy lại đúng. Ghi lại các phát hiện về múi giờ, cửa sổ 30 ngày và hiệu lực discount. (*Decision: Modified*)
+
+## PROMPT-009 (Phase: DevOps & Tooling — PR #43)
+- **Prompt Summary:** Yêu cầu rà soát và hoàn thiện skill trong .claude/skills dựa trên .agents/skills để chạy chuẩn trên Claude Code mà không nhân bản logic nghiệp vụ SSI-10.
+- **Output Summary:** Bản nâng cấp adapter .claude/skills/ssi10-pr-review/SKILL.md (allowed-tools word-boundary, argument-hint, $ARGUMENTS, Bash heredoc rules) và bổ sung lệnh Bash song song vào .agents/skills/ssi10-pr-review/SKILL.md.
+- **Human Evaluation:** Kiểm tra thực tế cơ chế chạy Git Bash trên Windows của công cụ Bash trong Claude Code để tránh lỗi cú pháp PowerShell here-string, đồng thời giới hạn allowed-tools chỉ ở nhóm lệnh đọc để đảm bảo an toàn trước khi approve hoặc merge. (*Decision: Accepted*)
+
+## PROMPT-010 (Phase: Backend API — PR #44)
+- **Prompt Summary:** Yêu cầu hoàn thành Issue #15 gồm tạo GlobalExceptionMiddleware trả { statusCode, message, detail, traceId } không lộ stack trace ở Production, bổ sung AddSecurityRequirement cho Swagger JWT và kiểm thử với vai trò Cashier và RestaurantManager.
+- **Output Summary:** File GlobalExceptionMiddleware.cs xử lý exception + empty status codes (401/403/404), cấu hình InvalidModelStateResponseFactory và OpenApiSecuritySchemeReference trong Program.cs.
+- **Human Evaluation:** Khi chạy kiểm thử thực tế ở chế độ Production không bật DB, phát hiện bản nháp đầu tiên ánh xạ InvalidOperationException sang 409 khiến lỗi kết nối EF Core/Npgsql bị trả nhầm 409 thay vì 500; đã chỉnh lại để chỉ ánh xạ DbUpdateConcurrencyException và PostgresException nhóm 23xxx sang 409, còn lỗi kết nối/hệ thống trả đúng 500 với detail=null. (*Decision: Modified*)
+
+## PROMPT-011 (Phase: Backend API — PR #45)
+- **Prompt Summary:** Yêu cầu nhận và hoàn thành Issue #17 theo đúng đặc tả SSI-10 gồm CRUD khu vực/bàn ăn (kiểm tra trùng Code 409, RBAC Manager/Admin), lọc & phân trang đặt bàn, và các endpoint check-in/cancel/no-show có ghi StatusHistory.
+- **Output Summary:** Các record DTO mới trong ApiDtos.cs (PagedResultDto, SaveDiningAreaRequest, SaveRestaurantTableRequest, UpdateTableStatusRequest, UpdateReservationRequest, ReservationActionRequest) và toàn bộ endpoint trong TablesController.cs cùng ReservationsController.cs.
+- **Human Evaluation:** Rà soát phát hiện 2 lỗi tiềm ẩn trước khi commit: (1) truy vấn ngày và StartTime kiểu Unspecified gửi vào cột timestamp with time zone của Npgsql 10 sẽ ném ArgumentException nên đã bổ sung NormalizeUtc; (2) gọi thủ công table.Reservations.Add sau db.Reservations.Add trên List<Reservation> gây nhân đôi phần tử do EF Core relationship fixup nên đã bỏ thao tác thêm trùng và dùng ChangeTracker.DetectChanges(). (*Decision: Modified*)
+
+## PROMPT-012 (Phase: Backend API — PR #47)
+- **Prompt Summary:** Triển khai và kiểm tra API quản lý danh mục, món ăn, phân trang, sắp xếp, lịch sử giá và xác thực Bearer trên Swagger.
+- **Output Summary:** Bổ sung endpoint CRUD và cập nhật availability theo role; thêm phân trang, sắp xếp, lịch sử giá; sửa Swagger Bearer security và lỗi lưu giá khi cập nhật món.
+- **Human Evaluation:** Đã rà soát thay đổi, build Release và kiểm tra Swagger. Kiểm thử local xác nhận giá cũ được đóng hiệu lực, giá mới được lưu và cập nhật CurrentPrice. Kiểm tra API role qua Swagger theo xác nhận của người dùng. (*Decision: Modified*)
