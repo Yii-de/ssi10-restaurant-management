@@ -81,3 +81,15 @@
 - **Implementation:** `backend/src/RestaurantService.Api/Data/DbSeeder.cs` (PR #46, commit `8467d90`).
 - **Verification:** dotnet build Release 0 lỗi; chạy API với AUTO_MIGRATE trên PostgreSQL 16 tạm; truy vấn SQL; gọi dashboard và drilldown; chạy lần hai kiểm tra idempotent; git diff chỉ có DbSeeder.cs.
 - **Reflection:** Phải xây dựng mốc thời gian ngược từ lúc thanh toán thì mới đảm bảo thứ tự hợp lệ; và cần kiểm tra bằng truy vấn độc lập thay vì tin vào việc đã gọi BillingCalculator.
+
+---
+
+## Entry AI-009 — chore(agents): upgrade Claude Code PR review skill adapter and Bash runbook (2026-12-11)
+- **Initial state:** Hoàn thiện skill ssi10-pr-review tương thích song song cho Claude Code (Git Bash, frontmatter allowed-tools, argument routing) và Antigravity (PowerShell) theo kiến trúc Single-Source. (PR #43 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-009`).
+- **AI output:** Bản nâng cấp adapter .claude/skills/ssi10-pr-review/SKILL.md (allowed-tools word-boundary, argument-hint, $ARGUMENTS, Bash heredoc rules) và bổ sung lệnh Bash song song vào .agents/skills/ssi10-pr-review/SKILL.md.
+- **Human evaluation:** Kiểm tra thực tế cơ chế chạy Git Bash trên Windows của công cụ Bash trong Claude Code để tránh lỗi cú pháp PowerShell here-string, đồng thời giới hạn allowed-tools chỉ ở nhóm lệnh đọc để đảm bảo an toàn trước khi approve hoặc merge.
+- **Decision:** **Accepted**
+- **Implementation:** `.agents/skills/ssi10-pr-review/SKILL.md`, `.claude/skills/ssi10-pr-review/SKILL.md`, `AGENTS.md` (PR #43, commit `ec3396a`).
+- **Verification:** Chạy thử node .github/scripts/ai-usage-check.mjs xác nhận hợp lệ 9 trường AI-USAGE và theo dõi 5 CI checks trên GitHub Actions.
+- **Reflection:** Khi dùng chung một canonical skill giữa nhiều AI coding agent trên Windows, cần tách biệt rõ quy tắc nghiệp vụ dùng chung và cú pháp shell đặc thù (PowerShell vs Git Bash) ở tầng adapter.

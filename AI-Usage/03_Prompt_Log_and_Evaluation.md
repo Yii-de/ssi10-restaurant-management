@@ -41,3 +41,8 @@
 - **Prompt Summary:** Yêu cầu đọc controller và công thức hóa đơn, thiết kế cơ cấu dữ liệu, viết seeder idempotent dùng BillingCalculator, rồi kiểm chứng bằng DB tạm, API và SQL.
 - **Output Summary:** Phương thức SeedHistoricalDataAsync cùng các hàm hỗ trợ trong DbSeeder.cs, các truy vấn SQL kiểm tra thời gian, công thức hóa đơn, trùng mã và đối chiếu KPI.
 - **Human Evaluation:** Đối chiếu API với SQL cho dashboard và drilldown, tính tay 3 hóa đơn, kiểm tra bằng SQL độc lập 40 hóa đơn, thứ tự thời gian, trùng mã, chồng lấn đặt bàn, chạy lại lần hai không thêm bản ghi. Một lệnh kiểm tra drilldown theo món ban đầu bị lỗi dấu nháy PowerShell làm dishId rỗng nên bị loại, đã chạy lại đúng. Ghi lại các phát hiện về múi giờ, cửa sổ 30 ngày và hiệu lực discount. (*Decision: Modified*)
+
+## PROMPT-009 (Phase: DevOps & Tooling — PR #43)
+- **Prompt Summary:** Yêu cầu rà soát và hoàn thiện skill trong .claude/skills dựa trên .agents/skills để chạy chuẩn trên Claude Code mà không nhân bản logic nghiệp vụ SSI-10.
+- **Output Summary:** Bản nâng cấp adapter .claude/skills/ssi10-pr-review/SKILL.md (allowed-tools word-boundary, argument-hint, $ARGUMENTS, Bash heredoc rules) và bổ sung lệnh Bash song song vào .agents/skills/ssi10-pr-review/SKILL.md.
+- **Human Evaluation:** Kiểm tra thực tế cơ chế chạy Git Bash trên Windows của công cụ Bash trong Claude Code để tránh lỗi cú pháp PowerShell here-string, đồng thời giới hạn allowed-tools chỉ ở nhóm lệnh đọc để đảm bảo an toàn trước khi approve hoặc merge. (*Decision: Accepted*)
