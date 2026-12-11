@@ -93,3 +93,15 @@
 - **Implementation:** `.agents/skills/ssi10-pr-review/SKILL.md`, `.claude/skills/ssi10-pr-review/SKILL.md`, `AGENTS.md` (PR #43, commit `ec3396a`).
 - **Verification:** Chạy thử node .github/scripts/ai-usage-check.mjs xác nhận hợp lệ 9 trường AI-USAGE và theo dõi 5 CI checks trên GitHub Actions.
 - **Reflection:** Khi dùng chung một canonical skill giữa nhiều AI coding agent trên Windows, cần tách biệt rõ quy tắc nghiệp vụ dùng chung và cú pháp shell đặc thù (PowerShell vs Git Bash) ở tầng adapter.
+
+---
+
+## Entry AI-010 — feat(api): add GlobalExceptionMiddleware and Swagger Bearer auth (#15) (2026-12-11)
+- **Initial state:** Xây dựng GlobalExceptionMiddleware chuẩn hóa JSON lỗi HTTP (400/401/403/404/409/500) và cấu hình Swagger Bearer SecurityRequirement trên .NET 10 / Swashbuckle 11. (PR #44 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-010`).
+- **AI output:** File GlobalExceptionMiddleware.cs xử lý exception + empty status codes (401/403/404), cấu hình InvalidModelStateResponseFactory và OpenApiSecuritySchemeReference trong Program.cs.
+- **Human evaluation:** Khi chạy kiểm thử thực tế ở chế độ Production không bật DB, phát hiện bản nháp đầu tiên ánh xạ InvalidOperationException sang 409 khiến lỗi kết nối EF Core/Npgsql bị trả nhầm 409 thay vì 500; đã chỉnh lại để chỉ ánh xạ DbUpdateConcurrencyException và PostgresException nhóm 23xxx sang 409, còn lỗi kết nối/hệ thống trả đúng 500 với detail=null.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Middleware/GlobalExceptionMiddleware.cs`, `backend/src/RestaurantService.Api/Program.cs` (PR #44, commit `6703f37`).
+- **Verification:** Chạy dotnet build -c Release (0 warning, 0 error), kiểm tra /swagger/v1/swagger.json có global security Bearer, và gọi HTTP kiểm chứng đủ các mã 400, 401, 403 (Cashier), 404, 500 (Production detail=null).
+- **Reflection:** Luôn phải chạy thử API ở chế độ Production với tình huống lỗi DB thật để kiểm chứng cách EF Core bọc exception trước khi chốt bảng ánh xạ mã lỗi HTTP.

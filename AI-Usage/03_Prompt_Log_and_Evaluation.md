@@ -46,3 +46,8 @@
 - **Prompt Summary:** Yêu cầu rà soát và hoàn thiện skill trong .claude/skills dựa trên .agents/skills để chạy chuẩn trên Claude Code mà không nhân bản logic nghiệp vụ SSI-10.
 - **Output Summary:** Bản nâng cấp adapter .claude/skills/ssi10-pr-review/SKILL.md (allowed-tools word-boundary, argument-hint, $ARGUMENTS, Bash heredoc rules) và bổ sung lệnh Bash song song vào .agents/skills/ssi10-pr-review/SKILL.md.
 - **Human Evaluation:** Kiểm tra thực tế cơ chế chạy Git Bash trên Windows của công cụ Bash trong Claude Code để tránh lỗi cú pháp PowerShell here-string, đồng thời giới hạn allowed-tools chỉ ở nhóm lệnh đọc để đảm bảo an toàn trước khi approve hoặc merge. (*Decision: Accepted*)
+
+## PROMPT-010 (Phase: Backend API — PR #44)
+- **Prompt Summary:** Yêu cầu hoàn thành Issue #15 gồm tạo GlobalExceptionMiddleware trả { statusCode, message, detail, traceId } không lộ stack trace ở Production, bổ sung AddSecurityRequirement cho Swagger JWT và kiểm thử với vai trò Cashier và RestaurantManager.
+- **Output Summary:** File GlobalExceptionMiddleware.cs xử lý exception + empty status codes (401/403/404), cấu hình InvalidModelStateResponseFactory và OpenApiSecuritySchemeReference trong Program.cs.
+- **Human Evaluation:** Khi chạy kiểm thử thực tế ở chế độ Production không bật DB, phát hiện bản nháp đầu tiên ánh xạ InvalidOperationException sang 409 khiến lỗi kết nối EF Core/Npgsql bị trả nhầm 409 thay vì 500; đã chỉnh lại để chỉ ánh xạ DbUpdateConcurrencyException và PostgresException nhóm 23xxx sang 409, còn lỗi kết nối/hệ thống trả đúng 500 với detail=null. (*Decision: Modified*)
