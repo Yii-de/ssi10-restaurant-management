@@ -59,7 +59,22 @@ public record ReservationActionRequest(string? Reason = null);
 
 public record OpenTableRequest(Guid RestaurantTableId, Guid? ReservationId = null);
 public record AddOrderLineRequest(Guid DishId, int Quantity, string? Note = null);
+public record UpdateOrderLineRequest(int? Quantity = null, string? Note = null);
 public record UpdateKitchenStatusRequest(KitchenTicketStatus NewStatus, string? Reason = null);
+
+public record StatusHistoryDto(
+    Guid Id,
+    string EntityType,
+    Guid EntityId,
+    string OldStatus,
+    string NewStatus,
+    string? Reason,
+    Guid? ChangedByUserId,
+    string? ChangedByUsername,
+    string? ChangedByFullName,
+    string? ChangedByRole,
+    DateTime ChangedAt
+);
 
 public record CreateMenuCategoryRequest(string Code, string Name, int DisplayOrder = 0);
 public record UpdateMenuCategoryRequest(string Code, string Name, int DisplayOrder, bool IsActive);
