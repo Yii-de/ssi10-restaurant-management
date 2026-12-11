@@ -93,6 +93,19 @@ public record BillPaymentDto(
     DateTime PaidAt
 );
 
+public record DiscountDto(
+    Guid Id,
+    string Code,
+    string Name,
+    DiscountType Type,
+    decimal Value,
+    decimal MinOrderAmount,
+    decimal? MaxDiscountAmount,
+    bool IsActive,
+    DateTime ValidFrom,
+    DateTime ValidTo
+);
+
 public record XmlValidationErrorItem(int LineNumber, int LinePosition, string Severity, string Message);
 public record XmlImportResultDto(bool IsValid, int ImportedBillsCount, List<XmlValidationErrorItem> Errors);
 
