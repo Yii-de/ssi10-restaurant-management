@@ -66,3 +66,8 @@
 - **Prompt Summary:** Dùng chung bộ lọc khu vực/danh mục cho báo cáo dashboard và drilldown; thêm endpoint export các định dạng.
 - **Output Summary:** Bổ sung query lọc paid order lines và endpoint export báo cáo CSV, JSON, XML.
 - **Human Evaluation:** Rà soát diff, build Release và gọi API local để kiểm tra status, content type, content disposition, định dạng JSON/XML. DB local không có bill đã thanh toán trong khoảng ngày kiểm thử nên chưa đối chiếu dữ liệu có dòng. (*Decision: Modified*)
+
+## PROMPT-014 (Phase: Backend API / Testing / PR review preparation — PR #50)
+- **Prompt Summary:** Chia công việc theo endpoint, kiểm chứng luồng thu tiền và reopen, tái hiện và sửa P1 kiểm tra mã khi refresh cùng P2 độ chính xác lọc ngày, rồi rà lại Definition of Done trên HEAD.
+- **Output Summary:** Codex tạo endpoint và DTO, bổ sung kiểm tra điều kiện mã, sửa refresh để gỡ mã mất điều kiện và tính lại tổng, bảo toàn biên ngày khi truy vấn PostgreSQL, chạy kiểm thử và cập nhật bản nháp PR.
+- **Human Evaluation:** Chủ nhánh xác nhận claim Issue #20 và chỉ định phạm vi công việc. Kết quả build, HTTP, SQL và kiểm tra diff trong bản nháp do agent thực hiện. Chưa ghi nhận kiểm thử thủ công hoặc phê duyệt kỹ thuật độc lập từ người. (*Decision: Modified*)

@@ -141,3 +141,15 @@
 - **Implementation:** `backend/src/RestaurantService.Api/Controllers/ReportsController.cs` (PR #49, commit `26a463b`).
 - **Verification:** dotnet build backend/RestaurantService.sln -c Release — thành công, 0 lỗi, 2 cảnh báo NU1903. API smoke test local: dashboard/drilldown và 3 định dạng export; format không hỗ trợ trả 400.
 - **Reflection:** Dùng chung query giúp các bộ lọc ngày, khu vực và danh mục nhất quán giữa drilldown và export.
+
+---
+
+## Entry AI-014 — Feat/i20 hoan thien api bills get list de (2026-12-11)
+- **Initial state:** Dùng ChatGPT hỗ trợ soạn và tinh chỉnh prompt. Dùng Codex triển khai Issue #20, tạo dữ liệu kiểm thử cô lập, kiểm tra diff và cập nhật bản nháp PR. (PR #50 by @huuhung05).
+- **AI action:** ChatGPT / Codex (`PROMPT-014`).
+- **AI output:** Codex tạo endpoint và DTO, bổ sung kiểm tra điều kiện mã, sửa refresh để gỡ mã mất điều kiện và tính lại tổng, bảo toàn biên ngày khi truy vấn PostgreSQL, chạy kiểm thử và cập nhật bản nháp PR.
+- **Human evaluation:** Chủ nhánh xác nhận claim Issue #20 và chỉ định phạm vi công việc. Kết quả build, HTTP, SQL và kiểm tra diff trong bản nháp do agent thực hiện. Chưa ghi nhận kiểm thử thủ công hoặc phê duyệt kỹ thuật độc lập từ người.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Controllers/BillsController.cs`, `backend/src/RestaurantService.Api/Controllers/DiscountsController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #50, commit `c5feb32`).
+- **Verification:** Agent build Release bằng SDK 10.0.405 tại a122927 với 0 lỗi và 1 cảnh báo NU1903. P1 đạt 9/9, P2 đạt 24/24 gồm OpenAPI, luồng thu tiền và reopen đạt 20/20. SQL xác nhận ba mốc StatusHistory, khoản thu Voided và khoản thu Completed theo tổng chuẩn. Tái sử dụng bằng chứng frontend, XML/XSD và hồi quy endpoint từ review trước. GitHub CI và Docker image build còn chờ.
+- **Reflection:** Cần kiểm tra điều kiện mã ở cả đường áp mã và đường refresh, đồng thời đối chiếu độ chính xác timestamp của API với độ chính xác lưu trữ của PostgreSQL.
