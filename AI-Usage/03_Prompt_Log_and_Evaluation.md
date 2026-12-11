@@ -61,3 +61,8 @@
 - **Prompt Summary:** Triển khai và kiểm tra API quản lý danh mục, món ăn, phân trang, sắp xếp, lịch sử giá và xác thực Bearer trên Swagger.
 - **Output Summary:** Bổ sung endpoint CRUD và cập nhật availability theo role; thêm phân trang, sắp xếp, lịch sử giá; sửa Swagger Bearer security và lỗi lưu giá khi cập nhật món.
 - **Human Evaluation:** Đã rà soát thay đổi, build Release và kiểm tra Swagger. Kiểm thử local xác nhận giá cũ được đóng hiệu lực, giá mới được lưu và cập nhật CurrentPrice. Kiểm tra API role qua Swagger theo xác nhận của người dùng. (*Decision: Modified*)
+
+## PROMPT-013 (Phase: Backend API — PR #49)
+- **Prompt Summary:** Dùng chung bộ lọc khu vực/danh mục cho báo cáo dashboard và drilldown; thêm endpoint export các định dạng.
+- **Output Summary:** Bổ sung query lọc paid order lines và endpoint export báo cáo CSV, JSON, XML.
+- **Human Evaluation:** Rà soát diff, build Release và gọi API local để kiểm tra status, content type, content disposition, định dạng JSON/XML. DB local không có bill đã thanh toán trong khoảng ngày kiểm thử nên chưa đối chiếu dữ liệu có dòng. (*Decision: Modified*)

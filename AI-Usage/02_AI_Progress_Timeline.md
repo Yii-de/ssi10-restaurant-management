@@ -129,3 +129,15 @@
 - **Implementation:** `backend/src/RestaurantService.Api/Controllers/MenuController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #47, commit `1bab286`).
 - **Verification:** dotnet build backend/RestaurantService.sln -c Release — thành công, 0 lỗi, 2 cảnh báo NU1903. dotnet test backend/RestaurantService.sln -c Release — exit code 0; repository chưa có test project. Kiểm thử API local và Swagger thủ công.
 - **Reflection:** Ghi nhận giá mới tường minh trong DbContext giúp EF Core phân biệt đúng INSERT với UPDATE cho lịch sử giá.
+
+---
+
+## Entry AI-013 — feat(reports): filter by area and export report formats (#21) (2026-12-11)
+- **Initial state:** Sửa bộ lọc báo cáo và bổ sung export CSV/JSON/XML cho Issue #21 (PR #49 by @Syo2511).
+- **AI action:** GitHub Copilot (`PROMPT-013`).
+- **AI output:** Bổ sung query lọc paid order lines và endpoint export báo cáo CSV, JSON, XML.
+- **Human evaluation:** Rà soát diff, build Release và gọi API local để kiểm tra status, content type, content disposition, định dạng JSON/XML. DB local không có bill đã thanh toán trong khoảng ngày kiểm thử nên chưa đối chiếu dữ liệu có dòng.
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Controllers/ReportsController.cs` (PR #49, commit `26a463b`).
+- **Verification:** dotnet build backend/RestaurantService.sln -c Release — thành công, 0 lỗi, 2 cảnh báo NU1903. API smoke test local: dashboard/drilldown và 3 định dạng export; format không hỗ trợ trả 400.
+- **Reflection:** Dùng chung query giúp các bộ lọc ngày, khu vực và danh mục nhất quán giữa drilldown và export.
