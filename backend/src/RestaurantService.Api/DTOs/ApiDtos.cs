@@ -6,6 +6,33 @@ public record LoginRequest(string Username, string Password);
 public record AuthUserDto(Guid Id, string Username, string FullName, string Role);
 public record LoginResponse(string Token, DateTime ExpiresAt, AuthUserDto User);
 
+public record PagedResultDto<T>(
+    IReadOnlyList<T> Items,
+    int TotalCount,
+    int Page,
+    int PageSize,
+    int TotalPages
+);
+
+public record SaveDiningAreaRequest(
+    string Code,
+    string Name,
+    string? Description = null,
+    bool IsActive = true
+);
+
+public record SaveRestaurantTableRequest(
+    Guid DiningAreaId,
+    string Code,
+    int Capacity,
+    TableStatus? Status = null
+);
+
+public record UpdateTableStatusRequest(
+    TableStatus Status,
+    string? Reason = null
+);
+
 public record CreateReservationRequest(
     Guid RestaurantTableId,
     string CustomerName,
@@ -16,6 +43,19 @@ public record CreateReservationRequest(
     int DurationMinutes = 120,
     string? Notes = null
 );
+
+public record UpdateReservationRequest(
+    Guid RestaurantTableId,
+    string CustomerName,
+    string CustomerPhone,
+    string? CustomerEmail,
+    int PartySize,
+    DateTime StartTime,
+    int DurationMinutes = 120,
+    string? Notes = null
+);
+
+public record ReservationActionRequest(string? Reason = null);
 
 public record OpenTableRequest(Guid RestaurantTableId, Guid? ReservationId = null);
 public record AddOrderLineRequest(Guid DishId, int Quantity, string? Note = null);
