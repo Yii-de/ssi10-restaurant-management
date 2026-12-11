@@ -1,7 +1,12 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RestaurantService.Api.Data;
+using RestaurantService.Api.Domain.Entities;
 using RestaurantService.Api.Domain.Enums;
 using RestaurantService.Api.DTOs;
 
@@ -63,19 +68,8 @@ public class ReportsController(AppDbContext db) : ControllerBase
             cancelledReservations + cancelledTickets
         );
 
-        var linesQuery = db.OrderLines
-            .Include(l => l.Dish).ThenInclude(d => d!.MenuCategory)
-            .Include(l => l.Order).ThenInclude(o => o!.Bill)
-            .Where(l => l.Status != OrderLineStatus.Cancelled &&
-                        l.Order!.Bill != null &&
-                        l.Order.Bill.Status == BillStatus.Paid &&
-                        l.Order.Bill.PaidAt >= start &&
-                        l.Order.Bill.PaidAt <= end);
-
-        if (categoryId.HasValue)
-            linesQuery = linesQuery.Where(l => l.Dish!.MenuCategoryId == categoryId.Value);
-
-        var paidLines = await linesQuery.ToListAsync();
+        var paidLines = await GetPaidLinesQuery(start, end, areaId, categoryId)
+            .ToListAsync();
 
         var categoryRevenue = paidLines
             .GroupBy(l => new { l.Dish!.MenuCategoryId, CategoryName = l.Dish.MenuCategory!.Name })
@@ -133,39 +127,151 @@ public class ReportsController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> GetDrilldown(
         [FromQuery] Guid? dishId,
         [FromQuery] DateTime? fromDate,
-        [FromQuery] DateTime? toDate)
+        [FromQuery] DateTime? toDate,
+        [FromQuery] Guid? areaId,
+        [FromQuery] Guid? categoryId)
     {
         var start = fromDate?.ToUniversalTime() ?? DateTime.UtcNow.AddDays(-30);
         var end = toDate?.ToUniversalTime() ?? DateTime.UtcNow.AddDays(1);
-
-        var query = db.OrderLines
-            .Include(l => l.Dish)
-            .Include(l => l.Order).ThenInclude(o => o!.RestaurantTable)
-            .Include(l => l.Order).ThenInclude(o => o!.Bill)
-            .Where(l => l.Status != OrderLineStatus.Cancelled &&
-                        l.Order!.Bill != null &&
-                        l.Order.Bill.Status == BillStatus.Paid &&
-                        l.Order.Bill.PaidAt >= start &&
-                        l.Order.Bill.PaidAt <= end);
+        var query = GetPaidLinesQuery(start, end, areaId, categoryId);
 
         if (dishId.HasValue)
-            query = query.Where(l => l.DishId == dishId.Value);
+            query = query.Where(line => line.DishId == dishId.Value);
 
         var details = await query
-            .OrderByDescending(l => l.Order!.Bill!.PaidAt)
-            .Select(l => new
-            {
-                BillCode = l.Order!.Bill!.BillCode,
-                PaidAt = l.Order.Bill.PaidAt,
-                TableCode = l.Order.RestaurantTable!.Code,
-                DishCode = l.Dish!.Code,
-                DishName = l.Dish.Name,
-                l.Quantity,
-                l.UnitPrice,
-                LineTotal = l.Quantity * l.UnitPrice
-            })
+            .OrderByDescending(line => line.Order!.Bill!.PaidAt)
+            .Select(line => new ReportLineDto(
+                line.Order!.Bill!.BillCode,
+                line.Order.Bill.PaidAt!.Value,
+                line.Order.RestaurantTable!.DiningArea!.Code,
+                line.Order.RestaurantTable.Code,
+                line.Dish!.MenuCategory!.Name,
+                line.Dish.Code,
+                line.Dish.Name,
+                line.Quantity,
+                line.UnitPrice,
+                line.Quantity * line.UnitPrice))
             .ToListAsync();
 
         return Ok(details);
     }
+
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportReport(
+        [FromQuery] string format,
+        [FromQuery] DateTime? fromDate,
+        [FromQuery] DateTime? toDate,
+        [FromQuery] Guid? areaId,
+        [FromQuery] Guid? categoryId)
+    {
+        format = format.Trim().ToLowerInvariant();
+        if (format is not ("csv" or "json" or "xml"))
+            return BadRequest(new { message = "format must be one of: csv, json, xml." });
+
+        var start = fromDate?.ToUniversalTime() ?? DateTime.UtcNow.AddDays(-30);
+        var end = toDate?.ToUniversalTime() ?? DateTime.UtcNow.AddDays(1);
+        if (start > end)
+            return BadRequest(new { message = "fromDate must be earlier than or equal to toDate." });
+
+        var reportLines = await GetPaidLinesQuery(start, end, areaId, categoryId)
+            .OrderByDescending(line => line.Order!.Bill!.PaidAt)
+            .Select(line => new ReportLineDto(
+                line.Order!.Bill!.BillCode,
+                line.Order.Bill.PaidAt!.Value,
+                line.Order.RestaurantTable!.DiningArea!.Code,
+                line.Order.RestaurantTable.Code,
+                line.Dish!.MenuCategory!.Name,
+                line.Dish.Code,
+                line.Dish.Name,
+                line.Quantity,
+                line.UnitPrice,
+                line.Quantity * line.UnitPrice))
+            .ToListAsync();
+
+        var (content, contentType, extension) = format switch
+        {
+            "csv" => (Encoding.UTF8.GetBytes(ToCsv(reportLines)), "text/csv; charset=utf-8", "csv"),
+            "json" => (JsonSerializer.SerializeToUtf8Bytes(reportLines, new JsonSerializerOptions(JsonSerializerDefaults.Web)), "application/json; charset=utf-8", "json"),
+            _ => (Encoding.UTF8.GetBytes(ToXml(reportLines)), "application/xml; charset=utf-8", "xml")
+        };
+
+        var fileName = $"restaurant-report-{DateTime.UtcNow:yyyyMMddHHmmss}.{extension}";
+        return File(content, contentType, fileName);
+    }
+
+    private IQueryable<OrderLine> GetPaidLinesQuery(
+        DateTime start,
+        DateTime end,
+        Guid? areaId,
+        Guid? categoryId)
+    {
+        var query = db.OrderLines
+            .AsNoTracking()
+            .Include(line => line.Dish).ThenInclude(dish => dish!.MenuCategory)
+            .Include(line => line.Order).ThenInclude(order => order!.RestaurantTable).ThenInclude(table => table!.DiningArea)
+            .Include(line => line.Order).ThenInclude(order => order!.Bill)
+            .Where(line => line.Status != OrderLineStatus.Cancelled &&
+                           line.Order!.Bill != null &&
+                           line.Order.Bill.Status == BillStatus.Paid &&
+                           line.Order.Bill.PaidAt >= start &&
+                           line.Order.Bill.PaidAt <= end);
+
+        if (areaId.HasValue)
+            query = query.Where(line => line.Order!.RestaurantTable!.DiningAreaId == areaId.Value);
+        if (categoryId.HasValue)
+            query = query.Where(line => line.Dish!.MenuCategoryId == categoryId.Value);
+
+        return query;
+    }
+
+    private static string ToCsv(IEnumerable<ReportLineDto> lines)
+    {
+        static string Escape(string value) => $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+
+        var builder = new StringBuilder();
+        builder.AppendLine("BillCode,PaidAt,AreaCode,TableCode,CategoryName,DishCode,DishName,Quantity,UnitPrice,LineTotal");
+        foreach (var line in lines)
+        {
+            builder.AppendLine(string.Join(',',
+                Escape(line.BillCode),
+                Escape(line.PaidAt.ToString("O", CultureInfo.InvariantCulture)),
+                Escape(line.AreaCode),
+                Escape(line.TableCode),
+                Escape(line.CategoryName),
+                Escape(line.DishCode),
+                Escape(line.DishName),
+                line.Quantity.ToString(CultureInfo.InvariantCulture),
+                line.UnitPrice.ToString(CultureInfo.InvariantCulture),
+                line.LineTotal.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        return builder.ToString();
+    }
+
+    private static string ToXml(IEnumerable<ReportLineDto> lines) => new XDocument(
+        new XElement("Report",
+            lines.Select(line => new XElement("BillLine",
+                new XElement("BillCode", line.BillCode),
+                new XElement("PaidAt", line.PaidAt.ToString("O", CultureInfo.InvariantCulture)),
+                new XElement("AreaCode", line.AreaCode),
+                new XElement("TableCode", line.TableCode),
+                new XElement("CategoryName", line.CategoryName),
+                new XElement("DishCode", line.DishCode),
+                new XElement("DishName", line.DishName),
+                new XElement("Quantity", line.Quantity),
+                new XElement("UnitPrice", line.UnitPrice),
+                new XElement("LineTotal", line.LineTotal)))))
+        .ToString(SaveOptions.DisableFormatting);
+
+    private sealed record ReportLineDto(
+        string BillCode,
+        DateTime PaidAt,
+        string AreaCode,
+        string TableCode,
+        string CategoryName,
+        string DishCode,
+        string DishName,
+        int Quantity,
+        decimal UnitPrice,
+        decimal LineTotal);
 }
