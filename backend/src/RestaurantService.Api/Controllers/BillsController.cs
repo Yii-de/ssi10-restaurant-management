@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +17,101 @@ namespace RestaurantService.Api.Controllers;
 [Route("api/bills")]
 public class BillsController(AppDbContext db) : ControllerBase
 {
+    private static readonly string[] BillDateFormats =
+        ["yyyy-MM-dd", "yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"];
+
+    [Authorize(Roles = $"{UserRoles.Cashier},{UserRoles.Waiter},{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
+    [HttpGet]
+    [EndpointDescription("Lists bill summaries by creation time (newest first). Status values are Draft, Paid, Reopened, and Voided. " +
+        "For CreatedAt, fromDate is inclusive and toDate is exclusive. ISO dates are midnight UTC, offsetless timestamps are UTC, " +
+        "and timestamps with explicit offsets are converted to UTC.")]
+    public async Task<ActionResult<BillListResponseDto>> GetBills(
+        [FromQuery] string? status,
+        [FromQuery] string? fromDate,
+        [FromQuery] string? toDate,
+        [FromQuery] string? search,
+        [FromQuery, Range(1, int.MaxValue)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryParseBillDate(fromDate, out var fromUtc) || !TryParseBillDate(toDate, out var toUtc))
+            return BadRequest(new { message = "fromDate and toDate must be ISO 8601 dates or timestamps." });
+
+        if (fromUtc >= toUtc)
+            return BadRequest(new { message = "fromDate must be before toDate." });
+
+        var offset = (page - 1L) * pageSize;
+        if (offset > int.MaxValue)
+            return BadRequest(new { message = "page is too large for the requested pageSize." });
+
+        if (search?.Contains('\0') == true)
+            return BadRequest(new { message = "search cannot contain a null character." });
+
+        var query = db.Bills.AsNoTracking();
+
+        if (status is not null)
+        {
+            if (!Enum.TryParse<BillStatus>(status, ignoreCase: true, out var billStatus) ||
+                !string.Equals(status, Enum.GetName(billStatus), StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { message = "status must be Draft, Paid, Reopened, or Voided." });
+
+            query = query.Where(b => b.Status == billStatus);
+        }
+        if (fromUtc is { } start)
+            query = query.Where(b => b.CreatedAt >= start);
+        if (toUtc is { } end)
+            query = query.Where(b => b.CreatedAt < end);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+            var pattern = $"%{term}%";
+            query = query.Where(b =>
+                EF.Functions.ILike(b.BillCode, pattern, @"\") ||
+                EF.Functions.ILike(b.Order!.OrderNumber, pattern, @"\") ||
+                EF.Functions.ILike(b.Order!.RestaurantTable!.Code, pattern, @"\"));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(b => b.CreatedAt)
+            .ThenByDescending(b => b.Id)
+            .Skip((int)offset)
+            .Take(pageSize)
+            .Select(b => new BillSummaryDto(
+                b.Id,
+                b.BillCode,
+                b.OrderId,
+                b.Order!.OrderNumber,
+                b.Order.RestaurantTableId,
+                b.Order.RestaurantTable!.Code,
+                b.Status,
+                b.SubTotal,
+                b.DiscountAmount,
+                b.ServiceCharge,
+                b.TaxAmount,
+                b.GrandTotal,
+                b.CreatedAt,
+                b.PaidAt))
+            .ToListAsync(cancellationToken);
+
+        return new BillListResponseDto(items, totalCount, page, pageSize);
+    }
+
+    private static bool TryParseBillDate(string? value, out DateTime? utc)
+    {
+        utc = null;
+        if (value is null)
+            return true;
+
+        if (!DateTimeOffset.TryParseExact(value, BillDateFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed))
+            return false;
+
+        utc = parsed.UtcDateTime;
+        return true;
+    }
+
     [Authorize(Roles = $"{UserRoles.Cashier},{UserRoles.Waiter},{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
     [HttpPost("generate/{orderId:guid}")]
     public async Task<IActionResult> GenerateOrRefreshBill(Guid orderId)
