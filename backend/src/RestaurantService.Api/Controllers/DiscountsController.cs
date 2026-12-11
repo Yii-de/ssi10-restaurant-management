@@ -14,10 +14,11 @@ namespace RestaurantService.Api.Controllers;
 [Route("api/discounts")]
 public class DiscountsController(AppDbContext db) : ControllerBase
 {
+    private const string WriteRoles = $"{UserRoles.RestaurantManager},{UserRoles.Administrator}";
     private const decimal MaxStoredAmount = 9_999_999_999_999_999.99m;
     private const string DuplicateCodeMessage = "A discount with this code already exists.";
 
-    [Authorize(Roles = $"{UserRoles.Cashier},{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
+    [Authorize(Roles = $"{UserRoles.Cashier},{WriteRoles}")]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<DiscountDto>>> GetDiscounts(CancellationToken cancellationToken)
     {
@@ -40,14 +41,40 @@ public class DiscountsController(AppDbContext db) : ControllerBase
         return Ok(discounts);
     }
 
-    [Authorize(Roles = $"{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
+    [Authorize(Roles = WriteRoles)]
     [HttpPost]
     [EndpointDescription("Creates a discount. Codes are trimmed and stored in uppercase. Validity timestamps are stored in UTC.")]
     [ProducesResponseType<DiscountDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<DiscountDto>> CreateDiscount(
+    public Task<ActionResult<DiscountDto>> CreateDiscount(
         [FromBody] CreateDiscountRequest request,
+        CancellationToken cancellationToken) =>
+        SaveDiscount(new Discount(), request, isNew: true, cancellationToken);
+
+    [Authorize(Roles = WriteRoles)]
+    [HttpPut("{id:guid}")]
+    [EndpointDescription("Replaces a discount's configuration using the same fields and defaults as creation. Set isActive to false to deactivate it.")]
+    [ProducesResponseType<DiscountDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DiscountDto>> UpdateDiscount(
+        Guid id,
+        [FromBody] CreateDiscountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var discount = await db.Discounts.FindAsync([id], cancellationToken);
+        if (discount is null)
+            return NotFound(new { message = "Discount not found." });
+
+        return await SaveDiscount(discount, request, isNew: false, cancellationToken);
+    }
+
+    private async Task<ActionResult<DiscountDto>> SaveDiscount(
+        Discount discount,
+        CreateDiscountRequest request,
+        bool isNew,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Code) || request.Code.Contains('\0'))
@@ -79,23 +106,22 @@ public class DiscountsController(AppDbContext db) : ControllerBase
             return BadRequest(new { message = "validFrom must be before validTo at microsecond precision." });
 
         var code = request.Code.Trim().ToUpperInvariant();
-        if (await db.Discounts.AnyAsync(d => d.Code.ToUpper() == code, cancellationToken))
+        if (await db.Discounts.AnyAsync(d => d.Id != discount.Id && d.Code.ToUpper() == code, cancellationToken))
             return Conflict(new { message = DuplicateCodeMessage });
 
-        var discount = new Discount
-        {
-            Code = code,
-            Name = request.Name.Trim(),
-            Type = type,
-            Value = request.Value,
-            MinOrderAmount = request.MinOrderAmount,
-            MaxDiscountAmount = request.MaxDiscountAmount,
-            IsActive = request.IsActive,
-            ValidFrom = validFrom,
-            ValidTo = validTo
-        };
+        discount.Code = code;
+        discount.Name = request.Name.Trim();
+        discount.Type = type;
+        discount.Value = request.Value;
+        discount.MinOrderAmount = request.MinOrderAmount;
+        discount.MaxDiscountAmount = request.MaxDiscountAmount;
+        discount.IsActive = request.IsActive;
+        discount.ValidFrom = validFrom;
+        discount.ValidTo = validTo;
 
-        db.Discounts.Add(discount);
+        if (isNew)
+            db.Discounts.Add(discount);
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -109,7 +135,7 @@ public class DiscountsController(AppDbContext db) : ControllerBase
             return Conflict(new { message = DuplicateCodeMessage });
         }
 
-        return StatusCode(StatusCodes.Status201Created, new DiscountDto(
+        var response = new DiscountDto(
             discount.Id,
             discount.Code,
             discount.Name,
@@ -119,7 +145,9 @@ public class DiscountsController(AppDbContext db) : ControllerBase
             discount.MaxDiscountAmount,
             discount.IsActive,
             discount.ValidFrom,
-            discount.ValidTo));
+            discount.ValidTo);
+
+        return isNew ? StatusCode(StatusCodes.Status201Created, response) : Ok(response);
     }
 
     private static bool FitsStoredAmount(decimal value) =>
