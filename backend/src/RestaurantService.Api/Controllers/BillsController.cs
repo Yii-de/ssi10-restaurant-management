@@ -17,10 +17,12 @@ namespace RestaurantService.Api.Controllers;
 [Route("api/bills")]
 public class BillsController(AppDbContext db) : ControllerBase
 {
+    private const string BillReadRoles = $"{UserRoles.Cashier},{UserRoles.Waiter},{UserRoles.RestaurantManager},{UserRoles.Administrator}";
+
     private static readonly string[] BillDateFormats =
         ["yyyy-MM-dd", "yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"];
 
-    [Authorize(Roles = $"{UserRoles.Cashier},{UserRoles.Waiter},{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
+    [Authorize(Roles = BillReadRoles)]
     [HttpGet]
     [EndpointDescription("Lists bill summaries by creation time (newest first). Status values are Draft, Paid, Reopened, and Voided. " +
         "For CreatedAt, fromDate is inclusive and toDate is exclusive. ISO dates are midnight UTC, offsetless timestamps are UTC, " +
@@ -96,6 +98,56 @@ public class BillsController(AppDbContext db) : ControllerBase
             .ToListAsync(cancellationToken);
 
         return new BillListResponseDto(items, totalCount, page, pageSize);
+    }
+
+    [Authorize(Roles = BillReadRoles)]
+    [HttpGet("{id:guid}")]
+    [EndpointDescription("Returns the stored bill totals and order line prices, with the associated discount and payment history.")]
+    [ProducesResponseType<BillDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BillDetailDto>> GetBill(Guid id, CancellationToken cancellationToken)
+    {
+        var bill = await db.Bills
+            .AsNoTracking()
+            .AsSingleQuery()
+            .Where(b => b.Id == id)
+            .Select(b => new BillDetailDto(
+                b.Id,
+                b.BillCode,
+                b.Status,
+                b.SubTotal,
+                b.DiscountAmount,
+                b.ServiceCharge,
+                b.TaxAmount,
+                b.GrandTotal,
+                b.CreatedAt,
+                b.PaidAt,
+                new BillOrderDto(
+                    b.OrderId,
+                    b.Order!.OrderNumber,
+                    b.Order.RestaurantTableId,
+                    b.Order.RestaurantTable!.Code,
+                    b.Order.Status,
+                    b.Order.OpenedAt,
+                    b.Order.ClosedAt,
+                    b.Order.Lines
+                        .OrderBy(l => l.Id)
+                        .Select(l => new BillLineDto(
+                            l.Id, l.DishId, l.Dish!.Code, l.Dish.Name,
+                            l.Quantity, l.UnitPrice, l.Note, l.Status))
+                        .ToList()),
+                b.Discount == null ? null : new BillDiscountDto(b.Discount.Id, b.Discount.Code, b.Discount.Name),
+                b.Payments
+                    .OrderBy(p => p.PaidAt)
+                    .ThenBy(p => p.Id)
+                    .Select(p => new BillPaymentDto(p.Id, p.Amount, p.Method, p.Status, p.ReferenceCode, p.PaidAt))
+                    .ToList()))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (bill is null)
+            return NotFound(new { message = "Bill not found." });
+
+        return bill;
     }
 
     private static bool TryParseBillDate(string? value, out DateTime? utc)

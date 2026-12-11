@@ -44,6 +44,55 @@ public record BillSummaryDto(
 
 public record BillListResponseDto(IReadOnlyList<BillSummaryDto> Items, int TotalCount, int Page, int PageSize);
 
+public record BillDetailDto(
+    Guid Id,
+    string BillCode,
+    BillStatus Status,
+    decimal SubTotal,
+    decimal DiscountAmount,
+    decimal ServiceCharge,
+    decimal TaxAmount,
+    decimal GrandTotal,
+    DateTime CreatedAt,
+    DateTime? PaidAt,
+    BillOrderDto Order,
+    BillDiscountDto? Discount,
+    IReadOnlyList<BillPaymentDto> Payments
+);
+
+public record BillOrderDto(
+    Guid Id,
+    string OrderNumber,
+    Guid TableId,
+    string TableCode,
+    OrderStatus Status,
+    DateTime OpenedAt,
+    DateTime? ClosedAt,
+    IReadOnlyList<BillLineDto> Lines
+);
+
+public record BillLineDto(
+    Guid Id,
+    Guid DishId,
+    string DishCode,
+    string DishName,
+    int Quantity,
+    decimal UnitPrice,
+    string? Note,
+    OrderLineStatus Status
+);
+
+public record BillDiscountDto(Guid Id, string Code, string Name);
+
+public record BillPaymentDto(
+    Guid Id,
+    decimal Amount,
+    PaymentMethod Method,
+    PaymentStatus Status,
+    string? ReferenceCode,
+    DateTime PaidAt
+);
+
 public record XmlValidationErrorItem(int LineNumber, int LinePosition, string Severity, string Message);
 public record XmlImportResultDto(bool IsValid, int ImportedBillsCount, List<XmlValidationErrorItem> Errors);
 
