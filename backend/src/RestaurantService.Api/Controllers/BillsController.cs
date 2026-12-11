@@ -26,7 +26,8 @@ public class BillsController(AppDbContext db) : ControllerBase
     [HttpGet]
     [EndpointDescription("Lists bill summaries by creation time (newest first). Status values are Draft, Paid, Reopened, and Voided. " +
         "For CreatedAt, fromDate is inclusive and toDate is exclusive. ISO dates are midnight UTC, offsetless timestamps are UTC, " +
-        "and timestamps with explicit offsets are converted to UTC.")]
+        "and timestamps with explicit offsets are converted to UTC. Fractional seconds support up to seven digits. " +
+        "Sub-microsecond cutoffs round up for PostgreSQL comparisons to preserve the requested interval.")]
     public async Task<ActionResult<BillListResponseDto>> GetBills(
         [FromQuery] string? status,
         [FromQuery] string? fromDate,
@@ -39,6 +40,7 @@ public class BillsController(AppDbContext db) : ControllerBase
         if (!TryParseBillDate(fromDate, out var fromUtc) || !TryParseBillDate(toDate, out var toUtc))
             return BadRequest(new { message = "fromDate and toDate must be ISO 8601 dates or timestamps." });
 
+        // Validate the original instants: a valid interval can contain no whole microseconds.
         if (fromUtc >= toUtc)
             return BadRequest(new { message = "fromDate must be before toDate." });
 
@@ -60,9 +62,19 @@ public class BillsController(AppDbContext db) : ControllerBase
             query = query.Where(b => b.Status == billStatus);
         }
         if (fromUtc is { } start)
-            query = query.Where(b => b.CreatedAt >= start);
+        {
+            var (cutoff, beyondLastMicrosecond) = GetBillDateCutoff(start);
+            query = beyondLastMicrosecond
+                ? query.Where(b => b.CreatedAt > cutoff)
+                : query.Where(b => b.CreatedAt >= cutoff);
+        }
         if (toUtc is { } end)
-            query = query.Where(b => b.CreatedAt < end);
+        {
+            var (cutoff, beyondLastMicrosecond) = GetBillDateCutoff(end);
+            query = beyondLastMicrosecond
+                ? query.Where(b => b.CreatedAt <= cutoff)
+                : query.Where(b => b.CreatedAt < cutoff);
+        }
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -162,6 +174,21 @@ public class BillsController(AppDbContext db) : ControllerBase
 
         utc = parsed.UtcDateTime;
         return true;
+    }
+
+    private static (DateTime Cutoff, bool BeyondLastMicrosecond) GetBillDateCutoff(DateTime utc)
+    {
+        // On PostgreSQL's whole-microsecond grid, both >= and < keep their meaning when the cutoff rounds up.
+        var remainder = utc.Ticks % TimeSpan.TicksPerMicrosecond;
+        if (remainder == 0)
+            return (utc, false);
+
+        var ticksToNextMicrosecond = TimeSpan.TicksPerMicrosecond - remainder;
+        // If that ceiling exceeds DateTime's range, switch comparison operators at the last microsecond instead.
+        if (utc.Ticks > DateTime.MaxValue.Ticks - ticksToNextMicrosecond)
+            return (utc.AddTicks(-remainder), true);
+
+        return (utc.AddTicks(ticksToNextMicrosecond), false);
     }
 
     [Authorize(Roles = $"{UserRoles.Cashier},{UserRoles.Waiter},{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
