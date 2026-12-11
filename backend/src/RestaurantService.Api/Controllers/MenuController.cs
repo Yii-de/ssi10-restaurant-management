@@ -126,9 +126,10 @@ public class MenuController(AppDbContext db, ILogger<MenuController> logger) : C
             query = query.Where(d => d.IsAvailable);
 
         var totalCount = await query.CountAsync();
+        var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
         var skip = (long)(page - 1) * pageSize;
         if (skip > int.MaxValue)
-            return Ok(new PagedResultDto<Dish>(Array.Empty<Dish>(), totalCount, page, pageSize));
+            return Ok(new PagedResultDto<Dish>(Array.Empty<Dish>(), totalCount, page, pageSize, totalPages));
 
         IOrderedQueryable<Dish> orderedQuery = (sortBy, sortDir) switch
         {
@@ -146,7 +147,7 @@ public class MenuController(AppDbContext db, ILogger<MenuController> logger) : C
             .Take(pageSize)
             .ToListAsync();
 
-        return Ok(new PagedResultDto<Dish>(dishes, totalCount, page, pageSize));
+        return Ok(new PagedResultDto<Dish>(dishes, totalCount, page, pageSize, totalPages));
     }
 
     [Authorize(Roles = $"{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
@@ -241,7 +242,7 @@ public class MenuController(AppDbContext db, ILogger<MenuController> logger) : C
         return NoContent();
     }
 
-    [Authorize(Roles = UserRoles.KitchenStaff)]
+    [Authorize(Roles = $"{UserRoles.KitchenStaff},{UserRoles.RestaurantManager},{UserRoles.Administrator}")]
     [HttpPatch("dishes/{dishId:guid}/availability")]
     public async Task<IActionResult> UpdateDishAvailability(Guid dishId, [FromBody] UpdateDishAvailabilityRequest request)
     {

@@ -66,7 +66,6 @@ public record UpdateMenuCategoryRequest(string Code, string Name, int DisplayOrd
 public record CreateDishRequest(Guid MenuCategoryId, string Code, string Name, string? Description, decimal CurrentPrice);
 public record UpdateDishRequest(Guid MenuCategoryId, string Code, string Name, string? Description, decimal CurrentPrice);
 public record UpdateDishAvailabilityRequest(bool IsAvailable);
-public record PagedResultDto<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize);
 
 public record ApplyDiscountRequest(string DiscountCode);
 public record PayBillRequest(PaymentMethod Method, decimal Amount, string? ReferenceCode = null);
