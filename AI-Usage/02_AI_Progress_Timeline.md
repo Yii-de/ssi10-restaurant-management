@@ -105,3 +105,15 @@
 - **Implementation:** `backend/src/RestaurantService.Api/Middleware/GlobalExceptionMiddleware.cs`, `backend/src/RestaurantService.Api/Program.cs` (PR #44, commit `6703f37`).
 - **Verification:** Chạy dotnet build -c Release (0 warning, 0 error), kiểm tra /swagger/v1/swagger.json có global security Bearer, và gọi HTTP kiểm chứng đủ các mã 400, 401, 403 (Cashier), 404, 500 (Production detail=null).
 - **Reflection:** Luôn phải chạy thử API ở chế độ Production với tình huống lỗi DB thật để kiểm chứng cách EF Core bọc exception trước khi chốt bảng ánh xạ mã lỗi HTTP.
+
+---
+
+## Entry AI-011 — feat(tables,reservations): complete areas/tables CRUD and reservation lifecycle (#17) (2026-12-11)
+- **Initial state:** Hoàn thiện API CRUD DiningAreas/RestaurantTables và vòng đời Reservations (filter, pagination, update, check-in mở Order, cancel, no-show, StatusHistory) cho Issue #17. (PR #45 by @Yii-de).
+- **AI action:** Antigravity (Gemini) (`PROMPT-011`).
+- **AI output:** Các record DTO mới trong ApiDtos.cs (PagedResultDto, SaveDiningAreaRequest, SaveRestaurantTableRequest, UpdateTableStatusRequest, UpdateReservationRequest, ReservationActionRequest) và toàn bộ endpoint trong TablesController.cs cùng ReservationsController.cs.
+- **Human evaluation:** Rà soát phát hiện 2 lỗi tiềm ẩn trước khi commit: (1) truy vấn ngày và StartTime kiểu Unspecified gửi vào cột timestamp with time zone của Npgsql 10 sẽ ném ArgumentException nên đã bổ sung NormalizeUtc; (2) gọi thủ công table.Reservations.Add sau db.Reservations.Add trên List<Reservation> gây nhân đôi phần tử do EF Core relationship fixup nên đã bỏ thao tác thêm trùng và dùng ChangeTracker.DetectChanges().
+- **Decision:** **Modified**
+- **Implementation:** `backend/src/RestaurantService.Api/Controllers/ReservationsController.cs`, `backend/src/RestaurantService.Api/Controllers/TablesController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #45, commit `a113e24`).
+- **Verification:** Chạy dotnet build -c Release đạt 0 warning/0 error, khởi chạy API kiểm chứng schema OpenAPI cho toàn bộ route mới và gọi HTTP test xác nhận RBAC 403 (Host/Cashier) cùng validation 400 (Capacity, DurationMinutes).
+- **Reflection:** Với Npgsql 10 và EF Core navigation kiểu List<T>, cần luôn chuẩn hóa DateTime sang UTC ở biên API và để ChangeTracker quản lý fixup quan hệ một-nhiều tránh trùng bản ghi trong JSON trả về.
