@@ -5,6 +5,7 @@ import { apiClient, getApiErrorMessage } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import { getAllowedRoles } from '../config/routeAccess';
 import type { DiningArea, PagedResult, Reservation, ReservationStatus, RestaurantTable, TableStatus } from '../types';
 
 const PAGE_SIZE = 100;
@@ -46,6 +47,7 @@ export const TablesReservationsPage: React.FC = () => {
   const canCreateReservations = hasRole(['Host', 'RestaurantManager', 'Administrator']);
   const canCheckInReservations = hasRole(['Host', 'Waiter', 'RestaurantManager', 'Administrator']);
   const canOpenWalkInTables = hasRole(['Waiter', 'Host', 'RestaurantManager', 'Administrator']);
+  const canAccessPosOrders = hasRole(getAllowedRoles('/pos-orders'));
   const [areas, setAreas] = useState<DiningArea[]>([]);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -167,7 +169,11 @@ export const TablesReservationsPage: React.FC = () => {
     try {
       const response = await apiClient.post('/orders/open-table', { restaurantTableId: table.id });
       toast.success(`Table ${table.code} opened for walk-in.`);
-      navigate('/pos-orders', { state: { orderId: response.data.id, tableId: table.id } });
+      if (canAccessPosOrders) {
+        navigate('/pos-orders', { state: { orderId: response.data.id, tableId: table.id } });
+      } else {
+        await loadData();
+      }
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Could not open this table.'));
       await loadData();
