@@ -201,3 +201,15 @@
 - **Implementation:** `frontend/src/pages/OrderPosPage.tsx`, `frontend/src/types/index.ts` (PR #53, commit `8a4a6dd`).
 - **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 36/36 kiểm tra tự động trên Brave headless với vai trò Waiter và Cashier, đối chiếu qua GET /api/orders/{id}; DB tạm đã xóa, DB dev không bị ghi.
 - **Reflection:** Khi kiểm thử giao diện tự động, phải chẩn đoán nguyên nhân thất bại (script hay trang) bằng phép thử riêng trước khi sửa mã của trang.
+
+---
+
+## Entry AI-019 — feat(kds): build Kitchen Display screen (#27) (2026-12-14)
+- **Initial state:** Xây dựng Màn 3 Bếp KDS (Kanban 3 cột, tự làm mới 8 giây, phân quyền nút, hủy phiếu có lý do) cho issue #27. (PR #54 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-019`).
+- **AI output:** KitchenKdsPage.tsx (polling 8 giây, bảng 3 cột, tab lịch sử, đồng hồ phút, nút theo Role, hộp thoại hủy bắt buộc lý do) và các kiểu dữ liệu Kds mới trong types/index.ts.
+- **Human evaluation:** Đối chiếu máy trạng thái và phân quyền của backend với mô tả issue, phát hiện backend rộng hơn issue nên giao diện chọn chặt hơn. Kiểm tra 29 tình huống trên trình duyệt gồm polling tự hiện phiếu mới, thao tác trên dữ liệu đã cũ (409), mất mạng, hủy phiếu với lý do và đối chiếu StatusHistory qua API cho từng thao tác. Phát hiện mã phiếu bếp trùng ở backend khi kiểm thử. Lần chạy đầu lỗi do script kiểm tra của tôi (hàm chờ không bỏ qua lỗi khi phần tử chưa render), đã sửa script và chạy lại toàn bộ trên DB tạm mới thay vì sửa trang.
+- **Decision:** **Modified**
+- **Implementation:** `frontend/src/pages/KitchenKdsPage.tsx`, `frontend/src/types/index.ts` (PR #54, commit `64af4b4`).
+- **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 29/29 kiểm tra tự động trên Brave headless với bốn vai trò, đối chiếu qua GET /api/kitchen-tickets và GET /api/status-history; DB tạm đã xóa, DB dev không bị ghi. Chưa kiểm chứng phần tạm dừng polling khi tab bị ẩn.
+- **Reflection:** Khi giao diện phải khớp phân quyền của API, cần đọc mã phía API để biết chỗ nào rộng hơn đặc tả rồi ghi rõ quyết định thay vì mặc định theo một bên.
