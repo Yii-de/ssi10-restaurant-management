@@ -7,8 +7,8 @@ interface LoadingSpinnerProps {
 }
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ label = 'Loading...', className = '' }) => (
-  <div role="status" className={`flex items-center justify-center gap-2 p-6 text-sm text-slate-500 ${className}`}>
-    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+  <div role="status" className={`flex items-center justify-center gap-2 p-6 text-sm text-muted ${className}`}>
+    <Loader2 className="w-4 h-4 animate-spin text-brand" aria-hidden="true" />
     <span>{label}</span>
   </div>
 );
