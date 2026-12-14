@@ -213,3 +213,15 @@
 - **Implementation:** `frontend/src/pages/KitchenKdsPage.tsx`, `frontend/src/types/index.ts` (PR #54, commit `64af4b4`).
 - **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 29/29 kiểm tra tự động trên Brave headless với bốn vai trò, đối chiếu qua GET /api/kitchen-tickets và GET /api/status-history; DB tạm đã xóa, DB dev không bị ghi. Chưa kiểm chứng phần tạm dừng polling khi tab bị ẩn.
 - **Reflection:** Khi giao diện phải khớp phân quyền của API, cần đọc mã phía API để biết chỗ nào rộng hơn đặc tả rồi ghi rõ quyết định thay vì mặc định theo một bên.
+
+---
+
+## Entry AI-020 — feat(billing): màn hình Billing và Cashier (#28) (2026-12-14)
+- **Initial state:** Xây dựng Màn 4 Billing và Cashier (danh sách và chi tiết hóa đơn, giảm giá, thanh toán, khóa khi Paid, Authorised Reopen) cho issue #28. (PR #55 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-020`).
+- **AI output:** BillingPage.tsx (danh sách bàn chưa có hóa đơn, danh sách hóa đơn có lọc, chi tiết và bảng tách số tiền, giảm giá, thanh toán, khóa khi Paid, hộp thoại Reopen có lý do, thông báo 403) và các kiểu dữ liệu Bill mới trong types/index.ts.
+- **Human evaluation:** Đối chiếu phân quyền và hành vi của backend với mô tả issue; phát hiện Reopen không mở lại order và bàn, 403 không có body, nên quyết định không có nút tính lại cho hóa đơn Reopened và tự tạo thông báo 403. Kiểm tra 46 tình huống trên trình duyệt gồm tái hiện đúng BILL-XML-0001 (474.579,00), kiểm tra số tiền nhận, khóa khi Paid, Reopen theo Role, giả lập 403, và đối chiếu trạng thái bàn, order, StatusHistory bằng SQL. Các lần chạy đầu lỗi do script kiểm tra của tôi (chờ nhầm phần tử cũ, truy vấn nhầm bản ghi seed, thời gian chờ ngắn), đã sửa script và chạy lại toàn bộ thay vì sửa trang. Sau lần chạy cuối chỉ sửa một chi tiết hiển thị và chưa chạy lại bộ kiểm tra.
+- **Decision:** **Modified**
+- **Implementation:** `frontend/src/pages/BillingPage.tsx`, `frontend/src/types/index.ts` (PR #55, commit `4365187`).
+- **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 46/46 kiểm tra tự động trên Brave headless với ba vai trò, đối chiếu bằng SQL; DB tạm đã xóa, DB dev không bị ghi. Chưa chạy lại bộ kiểm tra sau thay đổi hiển thị dấu trừ khi giảm giá bằng 0.
+- **Reflection:** Khi backend có hành vi không như mô tả issue (Reopen không mở lại bàn, 403 không body), cần đọc mã phía API trước khi viết giao diện và ghi rõ quyết định trong PR thay vì đoán.
