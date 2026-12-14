@@ -19,6 +19,19 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import {
+  Badge,
+  Button,
+  Card,
+  cx,
+  EmptyState,
+  fieldClass,
+  labelClass,
+  Modal,
+  Notice,
+  PageHeader,
+  Tabs,
+} from '../components/ui';
 import type { Dish, DishPage, DishPriceRecord, MenuCategory, XmlImportResult } from '../types';
 
 type SortBy = 'code' | 'name' | 'price';
@@ -44,12 +57,9 @@ const explain = (error: unknown, fallback: string): string => {
   return getApiErrorMessage(error, fallback);
 };
 
-const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:bg-slate-50';
-const secondaryButton =
-  'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
-const primaryButton =
-  'rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
+const inputClass = cx(fieldClass, 'mt-1.5 h-11 font-normal');
+const textareaClass = cx(fieldClass, 'mt-1.5 py-3 font-normal');
+const subheadClass = 'text-xs font-bold uppercase tracking-wider text-muted';
 
 interface ModalShellProps {
   title: string;
@@ -60,42 +70,12 @@ interface ModalShellProps {
   wide?: boolean;
 }
 
-/** Backdrop + dialog frame with Esc to close and focus restore. */
-const ModalShell: React.FC<ModalShellProps> = ({ title, titleId, busy, onClose, children, wide = false }) => {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input:not([disabled]), select, textarea')?.focus();
-    return () => previouslyFocused?.focus();
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, onClose]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={() => !busy && onClose()}>
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-xl bg-white p-6 shadow-xl ${wide ? 'max-w-2xl' : 'max-w-md'}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id={titleId} className="text-lg font-semibold text-slate-900">
-          {title}
-        </h2>
-        {children}
-      </div>
-    </div>
-  );
-};
+/** Dialog frame: the shared Modal (Esc, backdrop click, focus restore) with this page's size flag. */
+const ModalShell: React.FC<ModalShellProps> = ({ title, titleId, busy, onClose, children, wide = false }) => (
+  <Modal title={title} titleId={titleId} busy={busy} onClose={onClose} size={wide ? 'lg' : 'md'}>
+    {children}
+  </Modal>
+);
 
 interface DishFormProps {
   dish: Dish | null;
@@ -153,11 +133,11 @@ const DishFormModal: React.FC<DishFormProps> = ({ dish, categories, onSaved, onC
     <ModalShell title={editing ? `Edit ${dish.code}` : 'Add a dish'} titleId="dish-form-title" busy={working} onClose={onClose}>
       <form onSubmit={submit} className="mt-4 space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Code
             <input value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="DISH-001" className={inputClass} />
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Category
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
               {usable.map((c) => (
@@ -169,37 +149,33 @@ const DishFormModal: React.FC<DishFormProps> = ({ dish, categories, onSaved, onC
             </select>
           </label>
         </div>
-        <p className="-mt-1 text-xs text-slate-500">Use the DISH-001 pattern so the dish can appear in XML bill batches.</p>
-        <label className="block text-sm font-medium text-slate-700">
+        <p className="-mt-1 text-xs text-muted">Use the DISH-001 pattern so the dish can appear in XML bill batches.</p>
+        <label className={labelClass}>
           Name
           <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={inputClass} />
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className={labelClass}>
           Description (optional)
-          <textarea value={description} rows={2} maxLength={300} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
+          <textarea value={description} rows={2} maxLength={300} onChange={(e) => setDescription(e.target.value)} className={textareaClass} />
         </label>
         {editing ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Current price {price(dish.currentPrice)}. Change it with the price button so the history is kept.
           </p>
         ) : (
-          <label className="block text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Price (VND)
             <input type="number" min={0} step="any" value={priceText} onChange={(e) => setPriceText(e.target.value)} className={inputClass} />
           </label>
         )}
-        {error && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
-          </p>
-        )}
+        {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} disabled={working} className={secondaryButton}>
+          <Button variant="secondary" onClick={onClose} disabled={working}>
             Cancel
-          </button>
-          <button type="submit" disabled={problem !== null || working} title={problem ?? undefined} className={primaryButton}>
+          </Button>
+          <Button type="submit" disabled={problem !== null} loading={working} title={problem ?? undefined}>
             {working ? 'Saving...' : editing ? 'Save changes' : 'Add dish'}
-          </button>
+          </Button>
         </div>
       </form>
     </ModalShell>
@@ -260,58 +236,52 @@ const PriceDialog: React.FC<PriceDialogProps> = ({ dish, onSaved, onClose }) => 
 
   return (
     <ModalShell title={`Price of ${dish.code}`} titleId="price-title" busy={working} onClose={onClose} wide>
-      <p className="mt-1 text-sm text-slate-600">
-        {dish.name}: currently <span className="font-semibold text-slate-900">{price(dish.currentPrice)}</span>. Orders already placed keep the
+      <p className="mt-1 text-sm text-ink-soft">
+        {dish.name}: currently <span className="font-semibold text-ink">{price(dish.currentPrice)}</span>. Orders already placed keep the
         price they were sold at.
       </p>
       <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-2">
-        <label className="min-w-48 flex-1 text-sm font-medium text-slate-700">
+        <label className={cx(labelClass, 'min-w-48 flex-1')}>
           New price (VND)
           <input type="number" min={0} step="any" value={priceText} onChange={(e) => setPriceText(e.target.value)} className={inputClass} />
         </label>
-        <button type="submit" disabled={problem !== null || working} title={problem ?? undefined} className={primaryButton}>
+        <Button type="submit" disabled={problem !== null} loading={working} title={problem ?? undefined}>
           {working ? 'Saving...' : 'Change price'}
-        </button>
+        </Button>
       </form>
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      <h3 className="mt-5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+      {error && <Notice tone="danger" className="mt-3">{error}</Notice>}
+      <h3 className={`mt-5 flex items-center gap-1.5 ${subheadClass}`}>
         <History className="h-3.5 w-3.5" aria-hidden="true" />
         Price history
       </h3>
       {historyError && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
-          {historyError}
-        </p>
+        <Notice tone="danger" className="mt-2">{historyError}</Notice>
       )}
       {!history && !historyError && <LoadingSpinner label="Loading history..." className="p-3" />}
       {history && (
         <table className="mt-2 w-full text-left text-sm" aria-label="Price history">
-          <thead className="text-xs uppercase text-slate-500">
+          <thead className={subheadClass}>
             <tr>
               <th className="py-2 pr-3">Price</th>
               <th className="py-2 pr-3">From</th>
               <th className="py-2">To</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-divider">
             {history.map((h) => (
               <tr key={h.id}>
-                <td className="py-2 pr-3 font-medium text-slate-900">{price(h.price)}</td>
-                <td className="py-2 pr-3 text-slate-600">{formatDateTime(h.effectiveFrom)}</td>
-                <td className="py-2 text-slate-600">{h.effectiveTo ? formatDateTime(h.effectiveTo) : <span className="font-medium text-emerald-700">Current</span>}</td>
+                <td className="py-2 pr-3 font-semibold tabular-nums text-ink">{price(h.price)}</td>
+                <td className="py-2 pr-3 text-ink-soft">{formatDateTime(h.effectiveFrom)}</td>
+                <td className="py-2 text-ink-soft">{h.effectiveTo ? formatDateTime(h.effectiveTo) : <span className="font-medium text-success-ink">Current</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
       <div className="mt-5 flex justify-end">
-        <button type="button" onClick={onClose} disabled={working} className={secondaryButton}>
+        <Button variant="secondary" onClick={onClose} disabled={working}>
           Close
-        </button>
+        </Button>
       </div>
     </ModalShell>
   );
@@ -447,7 +417,7 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
 
   const sortIcon = (column: SortBy) =>
     sortBy !== column ? (
-      <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+      <ArrowUpDown className="h-3.5 w-3.5 text-faint" aria-hidden="true" />
     ) : sortDir === 'asc' ? (
       <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
     ) : (
@@ -457,7 +427,7 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
     sortBy !== column ? 'none' : sortDir === 'asc' ? 'ascending' : 'descending';
   const sortHeader = (column: SortBy, label: string, align = 'text-left') => (
     <th scope="col" aria-sort={ariaSort(column)} className={`py-2 pr-3 ${align}`}>
-      <button type="button" onClick={() => toggleSort(column)} className="inline-flex items-center gap-1 font-semibold uppercase cursor-pointer hover:text-slate-900">
+      <button type="button" onClick={() => toggleSort(column)} className="inline-flex items-center gap-1 font-bold uppercase tracking-wider cursor-pointer hover:text-ink">
         {label}
         {sortIcon(column)}
       </button>
@@ -468,23 +438,23 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <Card className="p-5">
         <div className="flex flex-wrap items-end gap-3">
           <div className="relative min-w-56 flex-1">
-            <label className="text-sm font-medium text-slate-700" htmlFor="menu-search">
+            <label className={labelClass} htmlFor="menu-search">
               Search
             </label>
-            <Search className="pointer-events-none absolute left-3 top-9 h-4 w-4 text-slate-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3.5 top-[3rem] h-4 w-4 -translate-y-1/2 text-faint" aria-hidden="true" />
             <input
               id="menu-search"
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Dish name or code"
-              className={`${inputClass} pl-9`}
+              className={cx(inputClass, 'pl-10')}
             />
           </div>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Category
             <select
               value={categoryId}
@@ -502,7 +472,7 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Status
             <select
               value={availableOnly ? 'available' : 'all'}
@@ -516,7 +486,7 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
               <option value="available">Available only</option>
             </select>
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Per page
             <select
               value={pageSize}
@@ -534,53 +504,49 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
             </select>
           </label>
           {canEdit && (
-            <button type="button" onClick={() => setForm({ dish: null })} className={`${primaryButton} inline-flex items-center gap-1.5`}>
+            <Button onClick={() => setForm({ dish: null })}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add dish
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        {error && (
-          <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
-          </p>
-        )}
+      <Card className="p-5">
+        {error && <Notice tone="danger" className="mb-3">{error}</Notice>}
         {!data && !error && <LoadingSpinner label="Loading menu..." />}
         {data && (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm" aria-label="Dishes">
-                <thead className="text-xs text-slate-500">
+                <thead className="text-xs text-muted">
                   <tr>
                     {sortHeader('code', 'Code')}
                     {sortHeader('name', 'Name')}
-                    <th scope="col" className="py-2 pr-3 font-semibold uppercase">
+                    <th scope="col" className="py-2 pr-3 font-bold uppercase tracking-wider">
                       Category
                     </th>
                     {sortHeader('price', 'Price', 'text-right')}
-                    <th scope="col" className="py-2 pl-3 pr-3 font-semibold uppercase">
+                    <th scope="col" className="py-2 pl-3 pr-3 font-bold uppercase tracking-wider">
                       Availability
                     </th>
                     {canEdit && (
-                      <th scope="col" className="py-2 text-right font-semibold uppercase">
+                      <th scope="col" className="py-2 text-right font-bold uppercase tracking-wider">
                         Actions
                       </th>
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-divider">
                   {data.items.map((d) => (
-                    <tr key={d.id} className={d.isAvailable ? '' : 'bg-slate-50 text-slate-500'}>
+                    <tr key={d.id} className={d.isAvailable ? '' : 'bg-sand/60 text-muted'}>
                       <td className="py-2.5 pr-3 font-mono text-xs">{d.code}</td>
                       <td className="py-2.5 pr-3">
-                        <span className="font-medium text-slate-900">{d.name}</span>
-                        {d.description && <span className="block text-xs text-slate-500">{d.description}</span>}
+                        <span className="font-semibold text-ink">{d.name}</span>
+                        {d.description && <span className="block text-xs text-muted">{d.description}</span>}
                       </td>
                       <td className="py-2.5 pr-3">{categoryName(d.menuCategoryId)}</td>
-                      <td className="py-2.5 pr-3 text-right font-medium">{price(d.currentPrice)}</td>
+                      <td className="py-2.5 pr-3 text-right font-bold tabular-nums text-ink">{price(d.currentPrice)}</td>
                       <td className="py-2.5 pl-3 pr-3">
                         <button
                           type="button"
@@ -591,8 +557,8 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
                           onClick={() => void toggleAvailability(d)}
                           className={`inline-flex items-center gap-2 rounded-full px-1 py-0.5 text-xs font-medium disabled:cursor-not-allowed ${canToggle ? 'cursor-pointer' : ''}`}
                         >
-                          <span className={`relative h-5 w-9 rounded-full transition-colors ${d.isAvailable ? 'bg-emerald-500' : 'bg-slate-300'}`}>
-                            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${d.isAvailable ? 'left-4.5' : 'left-0.5'}`} />
+                          <span className={`relative h-5 w-9 rounded-full transition-colors ${d.isAvailable ? 'bg-success' : 'bg-divider-strong'}`}>
+                            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-card shadow transition-all ${d.isAvailable ? 'left-4.5' : 'left-0.5'}`} />
                           </span>
                           {d.isAvailable ? 'Available' : 'Sold out'}
                         </button>
@@ -600,23 +566,24 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
                       {canEdit && (
                         <td className="py-2.5 text-right">
                           <div className="inline-flex gap-1.5">
-                            <button type="button" aria-label={`Edit ${d.code}`} onClick={() => setForm({ dish: d })} className={`${secondaryButton} inline-flex items-center gap-1 px-2.5 py-1.5 text-xs`}>
+                            <Button variant="secondary" size="sm" aria-label={`Edit ${d.code}`} onClick={() => setForm({ dish: d })}>
                               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                               Edit
-                            </button>
-                            <button type="button" aria-label={`Price of ${d.code}`} onClick={() => setPriceFor(d)} className={`${secondaryButton} inline-flex items-center gap-1 px-2.5 py-1.5 text-xs`}>
+                            </Button>
+                            <Button variant="secondary" size="sm" aria-label={`Price of ${d.code}`} onClick={() => setPriceFor(d)}>
                               <History className="h-3.5 w-3.5" aria-hidden="true" />
                               Price
-                            </button>
-                            <button
-                              type="button"
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               aria-label={`Delete ${d.code}`}
                               onClick={() => setDeleting(d)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                              className="!border-danger-line !text-brand-dark hover:!bg-danger-tint"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               Delete
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       )}
@@ -625,23 +592,23 @@ const MenuTab: React.FC<MenuTabProps> = ({ canEdit, canToggle }) => {
                 </tbody>
               </table>
             </div>
-            {data.items.length === 0 && <p className="py-8 text-center text-sm text-slate-500">No dishes match these filters.</p>}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            {data.items.length === 0 && <EmptyState title="No dishes match these filters." />}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-soft">
               <span>
                 Page {data.totalCount === 0 ? 0 : data.page} of {data.totalCount === 0 ? 0 : totalPages} · {data.totalCount} dish{data.totalCount === 1 ? '' : 'es'}
               </span>
               <div className="flex gap-2">
-                <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className={secondaryButton}>
+                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                   Previous
-                </button>
-                <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className={secondaryButton}>
+                </Button>
+                <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                   Next
-                </button>
+                </Button>
               </div>
             </div>
           </>
         )}
-      </div>
+      </Card>
 
       {form && <DishFormModal dish={form.dish} categories={categories} onSaved={savedFromDialog} onClose={() => setForm(null)} />}
       {priceFor && <PriceDialog dish={priceFor} onSaved={savedFromDialog} onClose={() => setPriceFor(null)} />}
@@ -788,26 +755,26 @@ const XmlTab: React.FC = () => {
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <section aria-label="Export" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:self-start">
-        <h3 className="text-sm font-semibold text-slate-900">Export paid bills</h3>
-        <p className="mt-1 text-sm text-slate-600">Downloads the 50 most recently paid bills as an XML batch that follows BillBatchExchange.xsd.</p>
-        <button type="button" onClick={() => void exportBills()} disabled={exporting} className={`${primaryButton} mt-4 inline-flex items-center gap-2`}>
-          <Download className="h-4 w-4" aria-hidden="true" />
+      <Card as="section" aria-label="Export" className="p-5 lg:self-start">
+        <h3 className="text-base font-bold text-ink">Export paid bills</h3>
+        <p className="mt-1 text-sm text-ink-soft">Downloads the 50 most recently paid bills as an XML batch that follows BillBatchExchange.xsd.</p>
+        <Button onClick={() => void exportBills()} loading={exporting} className="mt-4">
+          {!exporting && <Download className="h-4 w-4" aria-hidden="true" />}
           {exporting ? 'Exporting...' : 'Export Paid Bills XML'}
-        </button>
+        </Button>
         {exported && (
-          <p role="status" className="mt-3 text-sm text-slate-700">
+          <p role="status" className="mt-3 text-sm text-ink-soft">
             Saved <span className="font-mono text-xs">{exported.fileName}</span>: {exported.bills} bill{exported.bills === 1 ? '' : 's'}, {formatBytes(exported.bytes)}.
             {exported.bills === 0 && (
-              <span className="mt-1 block text-amber-700">There are no paid bills yet, and a batch without a Bill element does not pass the XSD.</span>
+              <span className="mt-1 block text-gold-ink">There are no paid bills yet, and a batch without a Bill element does not pass the XSD.</span>
             )}
           </p>
         )}
-      </section>
+      </Card>
 
-      <section aria-label="Import" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="text-sm font-semibold text-slate-900">Import a bill batch</h3>
-        <p className="mt-1 text-sm text-slate-600">
+      <Card as="section" aria-label="Import" className="p-5">
+        <h3 className="text-base font-bold text-ink">Import a bill batch</h3>
+        <p className="mt-1 text-sm text-ink-soft">
           The file is checked against the XSD, then the business rules (duplicate bill, unknown table or dish, totals). The import is all or nothing.
         </p>
         <div
@@ -821,55 +788,56 @@ const XmlTab: React.FC = () => {
             setDragging(false);
             pick(e.dataTransfer.files[0]);
           }}
-          className={`mt-4 flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center ${dragging ? 'border-amber-500 bg-amber-50' : 'border-slate-300'}`}
+          className={cx(
+            'mt-4 flex flex-col items-center gap-2 rounded-card border-2 border-dashed p-8 text-center transition-colors duration-200',
+            dragging ? 'border-brand bg-brand/8' : 'border-divider-strong bg-sand/60',
+          )}
         >
-          <FileUp className="h-6 w-6 text-slate-400" aria-hidden="true" />
-          <p className="text-sm text-slate-600">Drop an .xml file here, or</p>
-          <label className={`${secondaryButton} cursor-pointer`}>
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card text-brand shadow-soft-sm">
+            <FileUp className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <p className="text-sm text-ink-soft">Drop an .xml file here, or</p>
+          <label className="inline-flex h-11 items-center justify-center rounded-full border border-divider-strong bg-card px-6 text-sm font-bold text-ink hover:bg-sand focus-within:ring-2 focus-within:ring-brand cursor-pointer">
             Choose file
             <input ref={inputRef} type="file" accept=".xml,application/xml,text/xml" aria-label="XML file" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
           </label>
           {file && (
-            <p className="text-sm font-medium text-slate-800">
-              {file.name} <span className="font-normal text-slate-500">({formatBytes(file.size)})</span>
+            <p className="text-sm font-medium text-ink">
+              {file.name} <span className="font-normal text-muted">({formatBytes(file.size)})</span>
             </p>
           )}
         </div>
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => void importFile()} disabled={!file || importing} className={primaryButton}>
+          <Button onClick={() => void importFile()} disabled={!file} loading={importing}>
             {importing ? 'Importing...' : 'Validate & import'}
-          </button>
-          <button type="button" onClick={clear} disabled={importing || (!file && !outcome)} className={secondaryButton}>
+          </Button>
+          <Button variant="secondary" onClick={clear} disabled={importing || (!file && !outcome)}>
             Clear
-          </button>
+          </Button>
         </div>
 
         {outcome && (
           <div className="mt-5 space-y-4" aria-live="polite">
-            {outcome.failure && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                {outcome.failure}
-              </p>
-            )}
+            {outcome.failure && <Notice tone="danger">{outcome.failure}</Notice>}
             {outcome.result?.isValid && (
-              <div role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+              <Notice tone="success" className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   Import succeeded: <strong>{outcome.result.importedBillsCount}</strong> bill{outcome.result.importedBillsCount === 1 ? '' : 's'} imported from {outcome.fileName}.
                 </span>
-              </div>
+              </Notice>
             )}
             {outcome.result && !outcome.result.isValid && (
               <>
-                <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+                <Notice tone="danger" className="flex items-start gap-2">
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     {outcome.fileName} was rejected with {outcome.result.errors.length} error{outcome.result.errors.length === 1 ? '' : 's'}. Nothing was imported.
                   </span>
-                </div>
+                </Notice>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm" aria-label="Validation errors">
-                    <thead className="text-xs uppercase text-slate-500">
+                    <thead className={subheadClass}>
                       <tr>
                         <th className="py-2 pr-3">Line</th>
                         <th className="py-2 pr-3">Column</th>
@@ -877,27 +845,27 @@ const XmlTab: React.FC = () => {
                         <th className="py-2">Message</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-divider">
                       {outcome.result.errors.map((e, i) => (
                         <tr key={i}>
                           <td className="py-2 pr-3 font-mono text-xs">{e.lineNumber > 0 ? e.lineNumber : '-'}</td>
                           <td className="py-2 pr-3 font-mono text-xs">{e.linePosition > 0 ? e.linePosition : '-'}</td>
                           <td className="py-2 pr-3">
-                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">{e.severity}</span>
+                            <Badge tone="brand">{e.severity}</Badge>
                           </td>
-                          <td className="py-2 text-slate-800">{e.message}</td>
+                          <td className="py-2 text-ink">{e.message}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="text-xs text-slate-500">Line and column are "-" for business-rule errors, which are found after the XML is read.</p>
+                <p className="text-xs text-muted">Line and column are "-" for business-rule errors, which are found after the XML is read.</p>
               </>
             )}
             {outcome.checks.length > 0 && <DbCheck outcome={outcome} />}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 };
@@ -910,31 +878,31 @@ const DbCheck: React.FC<{ outcome: ImportOutcome }> = ({ outcome }) => {
   const partial = rejected && changed.length > 0;
   return (
     <section aria-label="Database check">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Database check</h4>
+      <h4 className={`mb-2 ${subheadClass}`}>Database check</h4>
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500">
+        <thead className={subheadClass}>
           <tr>
             <th className="py-2 pr-3">Bill code</th>
             <th className="py-2 pr-3">Before import</th>
             <th className="py-2">After import</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-divider">
           {outcome.checks.map((c) => (
             <tr key={c.code}>
               <td className="py-2 pr-3 font-mono text-xs">{c.code}</td>
-              <td className="py-2 pr-3 text-slate-600">{label(c.before)}</td>
-              <td className={`py-2 ${c.before === false && c.after === true ? 'font-medium text-emerald-700' : 'text-slate-600'}`}>{label(c.after)}</td>
+              <td className="py-2 pr-3 text-ink-soft">{label(c.before)}</td>
+              <td className={`py-2 ${c.before === false && c.after === true ? 'font-medium text-success-ink' : 'text-ink-soft'}`}>{label(c.after)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       {rejected && (
-        <p className={`mt-2 text-sm ${partial ? 'font-semibold text-red-700' : 'text-emerald-700'}`}>
+        <p className={`mt-2 text-sm ${partial ? 'font-semibold text-brand-dark' : 'text-success-ink'}`}>
           {partial ? 'Partial write detected: some bills were saved even though the batch was rejected.' : 'No bill from this file was added: 0 partial updates.'}
         </p>
       )}
-      {outcome.checksNote && <p className="mt-1 text-xs text-slate-500">{outcome.checksNote}</p>}
+      {outcome.checksNote && <p className="mt-1 text-xs text-muted">{outcome.checksNote}</p>}
     </section>
   );
 };
@@ -954,36 +922,19 @@ export const MenuXmlPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h2 className="text-2xl font-bold text-slate-900">Menu & XML Exchange</h2>
-        <p className="text-sm text-slate-500">
-          {canEdit
+    <div className="space-y-6">
+      <PageHeader
+        title="Menu & XML Exchange"
+        subtitle={
+          canEdit
             ? 'Manage dishes, prices and availability, and exchange bill batches as XML.'
             : canToggle
               ? 'Browse the menu and mark dishes sold out when the kitchen runs out.'
-              : 'Browse the menu and exchange bill batches as XML.'}
-        </p>
-      </header>
+              : 'Browse the menu and exchange bill batches as XML.'
+        }
+      />
 
-      {tabs.length > 1 && (
-        <div role="tablist" aria-label="Sections" className="flex gap-2 border-b border-slate-200">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={active === t.id}
-              onClick={() => setTab(t.id)}
-              className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium cursor-pointer ${
-                active === t.id ? 'border-amber-500 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {tabs.length > 1 && <Tabs label="Sections" value={active} tabs={tabs} onChange={setTab} />}
 
       {active === 'menu' ? <MenuTab canEdit={canEdit} canToggle={canToggle} /> : <XmlTab />}
     </div>
