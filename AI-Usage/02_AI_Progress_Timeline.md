@@ -189,3 +189,15 @@
 - **Implementation:** `frontend/src/pages/DashboardReportsPage.tsx`, `frontend/src/types/index.ts` (PR #52, commit `433d9c9`).
 - **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 local; 32/32 kiểm tra tự động trên Edge và Brave headless; đối chiếu SQL và API cho KPI, tổng theo danh mục và món, drilldown từng món, lọc khu vực và danh mục, xuất 3 định dạng.
 - **Reflection:** Số liệu dashboard chỉ đáng tin khi đối chiếu độc lập với SQL và kiểm tra cả ảnh chụp sau khi hiệu ứng biểu đồ kết thúc.
+
+---
+
+## Entry AI-018 — feat(pos): build Table Ordering (POS) screen (#26) (2026-12-14)
+- **Initial state:** Xây dựng Màn 2 Gọi món tại bàn (OrderPosPage) cho issue #26. (PR #53 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-018`).
+- **AI output:** OrderPosPage.tsx (chọn bàn, thực đơn có tìm kiếm và lọc, giỏ Draft với số lượng và ghi chú, nhóm đã gửi bếp, Send to Kitchen, Request Bill có xác nhận) và các kiểu dữ liệu mới trong types/index.ts.
+- **Human evaluation:** Đọc logic backend và phát hiện hóa đơn tính cả dòng Draft nên chặn Request Bill khi còn Draft; phát hiện Cashier vào được màn hình nhưng API chặn sửa món nên làm chế độ chỉ xem. Kiểm tra 36 tình huống trên trình duyệt, đối chiếu trạng thái thật qua API sau mỗi thao tác. Lần chạy đầu có 8 kiểm tra trượt do script của tôi (trang headless không có focus nên blur không phát onBlur, và innerText bị viết hoa theo CSS), đã chẩn đoán bằng một phép thử riêng rồi sửa script và chạy lại toàn bộ trên DB tạm mới thay vì sửa trang.
+- **Decision:** **Modified**
+- **Implementation:** `frontend/src/pages/OrderPosPage.tsx`, `frontend/src/types/index.ts` (PR #53, commit `8a4a6dd`).
+- **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 36/36 kiểm tra tự động trên Brave headless với vai trò Waiter và Cashier, đối chiếu qua GET /api/orders/{id}; DB tạm đã xóa, DB dev không bị ghi.
+- **Reflection:** Khi kiểm thử giao diện tự động, phải chẩn đoán nguyên nhân thất bại (script hay trang) bằng phép thử riêng trước khi sửa mã của trang.
