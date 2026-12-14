@@ -46,3 +46,55 @@ export interface DashboardSummary {
   averagePrepTimeMinutes: number;
   totalCancellations: number;
 }
+
+/** One bucket of `peakHours`: `hour` is "HH:00" in UTC (the API groups by UTC hour). */
+export interface PeakHourRow {
+  hour: string;
+  orderCount: number;
+  revenue: number;
+}
+
+export interface CategoryRevenueRow {
+  menuCategoryId: string;
+  categoryName: string;
+  quantitySold: number;
+  grossItemRevenue: number;
+}
+
+export interface DishSummaryRow {
+  dishId: string;
+  dishCode: string;
+  dishName: string;
+  categoryName: string;
+  quantitySold: number;
+  grossRevenue: number;
+}
+
+/** Response of `GET /api/reports/dashboard`. */
+export interface DashboardResponse {
+  kpis: DashboardSummary;
+  categoryRevenue: CategoryRevenueRow[];
+  peakHours: PeakHourRow[];
+  dishSummary: DishSummaryRow[];
+}
+
+/** One row of `GET /api/reports/drilldown` (one order line of a paid bill). */
+export interface ReportLine {
+  billCode: string;
+  paidAt: string;
+  areaCode: string;
+  tableCode: string;
+  categoryName: string;
+  dishCode: string;
+  dishName: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+/** Minimal shape of `GET /api/areas` and `GET /api/menu/categories` used by the report filters. */
+export interface FilterOption {
+  id: string;
+  code: string;
+  name: string;
+}
