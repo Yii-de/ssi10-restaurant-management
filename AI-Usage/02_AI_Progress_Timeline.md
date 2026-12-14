@@ -165,3 +165,15 @@
 - **Implementation:** `backend/src/RestaurantService.Api/Controllers/OrdersController.cs`, `backend/src/RestaurantService.Api/Controllers/StatusHistoryController.cs`, `backend/src/RestaurantService.Api/DTOs/ApiDtos.cs` (PR #48, commit `5495e31`).
 - **Verification:** Chạy dotnet build -c Release đạt 0 warning/0 error, khởi chạy API kiểm tra schema OpenAPI cho 7 route của Orders và StatusHistory, gọi HTTP kiểm chứng các mã 401, 403 (Cashier/KitchenStaff) và 400 (Quantity <= 0, payload rỗng).
 - **Reflection:** Khi thiết kế API truy vấn nhật ký kiểm toán StatusHistory không có khóa ngoại navigation sang Users, việc LEFT JOIN trả kèm tên và vai trò người thao tác ngay ở DTO giúp Frontend hiển thị audit log rõ ràng mà không phải gọi thêm API phụ.
+
+---
+
+## Entry AI-016 — feat(tables): add floor plan and reservations UI (#25) (2026-12-14)
+- **Initial state:** Hoàn thiện và kiểm tra giao diện sơ đồ bàn, đặt bàn cho Issue #25. (PR #51 by @Syo2511).
+- **AI action:** GitHub Copilot (`PROMPT-016`).
+- **AI output:** Hỗ trợ triển khai TablesReservationsPage, các kiểu TypeScript liên quan, và xác minh các luồng đặt chỗ, xung đột và walk-in.
+- **Human evaluation:** Đã đối chiếu API contract và role, chạy build, kiểm tra API thực tế và hoàn tất kiểm tra giao diện trên trình duyệt.
+- **Decision:** **Modified**
+- **Implementation:** `frontend/src/pages/TablesReservationsPage.tsx`, `frontend/src/types/index.ts` (PR #51, commit `9fccd0c`).
+- **Verification:** "npm run build — thành công; API health — Healthy; tạo đặt bàn — HTTP 201; đặt chồng lấn — HTTP 409; đặt liền ca — HTTP 201; walk-in trong 90 phút — HTTP 409; các lượt đặt thử đã được hủy; UI đã được kiểm tra trên trình duyệt."
+- **Reflection:** Kiểm tra cả API và UI giúp xác nhận luồng đặt bàn hoạt động xuyên suốt với quy tắc backend.

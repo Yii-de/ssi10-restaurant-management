@@ -76,3 +76,8 @@
 - **Prompt Summary:** Yêu cầu nhận và triển khai Issue #19 gồm GET /api/orders lọc theo status/tableId, PATCH/DELETE dòng món Draft, vá OpenTable kiểm tra ReservationId + chuyển CheckedIn, vá SendToKitchen kiểm tra Order.Status == Open, và tạo GET /api/status-history.
 - **Output Summary:** Các record UpdateOrderLineRequest và StatusHistoryDto trong ApiDtos.cs, bản nâng cấp đầy đủ OrdersController.cs, và file mới StatusHistoryController.cs có LEFT JOIN Users kèm tùy chọn includeRelated cho Order.
 - **Human Evaluation:** Đối chiếu chặt chẽ với BillsController.cs (Issue #20 đang làm song song) để giữ phạm vi sửa đúng 3 file không gây xung đột nhánh; kiểm tra thêm các biên nghiệp vụ trên OpenTable (Reservation gán nhầm bàn khác trả 400, Reservation đã hủy hoặc đã gắn Order khác trả 409, bàn Inactive trả 409) và bổ sung ChangedByUserId còn thiếu ở SendToKitchen. (*Decision: Modified*)
+
+## PROMPT-016 (Phase: Frontend / Testing — PR #51)
+- **Prompt Summary:** Triển khai màn hình bàn và đặt chỗ, bao gồm form đặt 120 phút, danh sách và thao tác đặt chỗ, walk-in, phân quyền UI và kiểu TypeScript dùng chung.
+- **Output Summary:** Hỗ trợ triển khai TablesReservationsPage, các kiểu TypeScript liên quan, và xác minh các luồng đặt chỗ, xung đột và walk-in.
+- **Human Evaluation:** Đã đối chiếu API contract và role, chạy build, kiểm tra API thực tế và hoàn tất kiểm tra giao diện trên trình duyệt. (*Decision: Modified*)
