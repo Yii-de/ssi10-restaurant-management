@@ -225,3 +225,15 @@
 - **Implementation:** `frontend/src/pages/BillingPage.tsx`, `frontend/src/types/index.ts` (PR #55, commit `4365187`).
 - **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 46/46 kiểm tra tự động trên Brave headless với ba vai trò, đối chiếu bằng SQL; DB tạm đã xóa, DB dev không bị ghi. Chưa chạy lại bộ kiểm tra sau thay đổi hiển thị dấu trừ khi giảm giá bằng 0.
 - **Reflection:** Khi backend có hành vi không như mô tả issue (Reopen không mở lại bàn, 403 không body), cần đọc mã phía API trước khi viết giao diện và ghi rõ quyết định trong PR thay vì đoán.
+
+---
+
+## Entry AI-021 — feat(menu,xml): màn hình Quản lý Thực đơn và XML/XSD Exchange (#29) (2026-12-14)
+- **Initial state:** Xây dựng Màn 5 Quản lý Thực đơn (CRUD, phân trang, sắp xếp, đổi giá có lịch sử) và Trung tâm XML/XSD Exchange (export, import, bảng lỗi, chứng minh rollback) cho issue #29. (PR #56 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-021`).
+- **AI output:** MenuXmlPage.tsx (tab Menu với bộ lọc, sắp xếp, phân trang, hộp thoại thêm/sửa/đổi giá, công tắc hết món; tab XML với export, upload, bảng lỗi Line/Column/Severity/Message, bảng đối chiếu DB trước và sau import) và các kiểu dữ liệu mới trong types/index.ts.
+- **Human evaluation:** Đối chiếu phân quyền và hành vi backend với mô tả issue; phát hiện API không có bộ lọc món hết, header Content-Disposition không đọc được khi khác origin, axios biến FormData thành JSON nếu không ghi đè Content-Type, nên chọn giải pháp tương ứng. Tự thêm bảng database check trước và sau import để chứng minh 0 partial update đúng DoD. Kiểm tra 56 tình huống trên trình duyệt gồm ba file XML mẫu, import lặp, XML hỏng, khứ hồi export sang import, đổi giá giữ nguyên dòng order cũ, và phân quyền ba vai trò. Các lần chạy đầu lỗi do script kiểm tra của tôi (bàn không tồn tại, kỳ vọng tổng tiền sai, thời gian chờ ngắn), đã sửa script và chạy lại toàn bộ thay vì sửa trang.
+- **Decision:** **Modified**
+- **Implementation:** `frontend/src/pages/MenuXmlPage.tsx`, `frontend/src/types/index.ts` (PR #56, commit `e1ead3c`).
+- **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 56/56 kiểm tra tự động trên Brave headless với ba vai trò, đối chiếu bằng API và SQL; DB tạm đã xóa, DB dev không bị ghi.
+- **Reflection:** Khi DoD đòi chứng minh một tính chất của backend (rollback không ghi dở), nên cho giao diện tự đối chiếu dữ liệu trước và sau thay vì chỉ tin thông báo của API, và phải tính cả trường hợp dữ liệu đã tồn tại từ trước.
