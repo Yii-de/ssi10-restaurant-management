@@ -81,3 +81,8 @@
 - **Prompt Summary:** Triển khai màn hình bàn và đặt chỗ, bao gồm form đặt 120 phút, danh sách và thao tác đặt chỗ, walk-in, phân quyền UI và kiểu TypeScript dùng chung.
 - **Output Summary:** Hỗ trợ triển khai TablesReservationsPage, các kiểu TypeScript liên quan, và xác minh các luồng đặt chỗ, xung đột và walk-in.
 - **Human Evaluation:** Đã đối chiếu API contract và role, chạy build, kiểm tra API thực tế và hoàn tất kiểm tra giao diện trên trình duyệt. (*Decision: Modified*)
+
+## PROMPT-017 (Phase: Frontend — PR #52)
+- **Prompt Summary:** Yêu cầu đọc ReportsController và các kiểu dữ liệu, viết trang React dùng apiClient, Recharts và các component dùng chung có sẵn, rồi kiểm chứng trên trình duyệt thật với dữ liệu seed.
+- **Output Summary:** DashboardReportsPage.tsx (bộ lọc, KPI, BarChart, PieChart, bảng món, DrilldownModal, xuất 3 định dạng) và các kiểu dữ liệu mới trong types/index.ts.
+- **Human Evaluation:** Đối chiếu từng số liệu hiển thị với SQL và với API (KPI, tổng theo danh mục và món, drilldown cả 8 món, lọc khu vực và danh mục, khoảng ngày sai và rỗng, 3 định dạng xuất). Phát hiện backend gom giờ cao điểm theo UTC nên bù ở frontend, và bộ lọc danh mục không áp dụng cho KPI nên ghi chú trên giao diện. Lần chạy kiểm thử đầu lỗi do script kiểm tra của tôi trả về phần tử DOM, đã sửa và chạy lại. Ảnh chụp lúc biểu đồ còn đang chuyển động bị nhầm là lỗi hiển thị, đã đo lại sau khi hiệu ứng kết thúc. (*Decision: Modified*)

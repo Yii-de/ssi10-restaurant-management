@@ -177,3 +177,15 @@
 - **Implementation:** `frontend/src/pages/TablesReservationsPage.tsx`, `frontend/src/types/index.ts` (PR #51, commit `9fccd0c`).
 - **Verification:** "npm run build — thành công; API health — Healthy; tạo đặt bàn — HTTP 201; đặt chồng lấn — HTTP 409; đặt liền ca — HTTP 201; walk-in trong 90 phút — HTTP 409; các lượt đặt thử đã được hủy; UI đã được kiểm tra trên trình duyệt."
 - **Reflection:** Kiểm tra cả API và UI giúp xác nhận luồng đặt bàn hoạt động xuyên suốt với quy tắc backend.
+
+---
+
+## Entry AI-017 — feat(dashboard): build Dashboard & Reports page (#30) (2026-12-14)
+- **Initial state:** Xây dựng Màn 6 Dashboard & Reports (KPI, biểu đồ Recharts, bảng tổng hợp, drill-down, xuất báo cáo) cho issue #30. (PR #52 by @trungdatrung).
+- **AI action:** Claude Code (Claude Sonnet 5.5) (`PROMPT-017`).
+- **AI output:** DashboardReportsPage.tsx (bộ lọc, KPI, BarChart, PieChart, bảng món, DrilldownModal, xuất 3 định dạng) và các kiểu dữ liệu mới trong types/index.ts.
+- **Human evaluation:** Đối chiếu từng số liệu hiển thị với SQL và với API (KPI, tổng theo danh mục và món, drilldown cả 8 món, lọc khu vực và danh mục, khoảng ngày sai và rỗng, 3 định dạng xuất). Phát hiện backend gom giờ cao điểm theo UTC nên bù ở frontend, và bộ lọc danh mục không áp dụng cho KPI nên ghi chú trên giao diện. Lần chạy kiểm thử đầu lỗi do script kiểm tra của tôi trả về phần tử DOM, đã sửa và chạy lại. Ảnh chụp lúc biểu đồ còn đang chuyển động bị nhầm là lỗi hiển thị, đã đo lại sau khi hiệu ứng kết thúc.
+- **Decision:** **Modified**
+- **Implementation:** `frontend/src/pages/DashboardReportsPage.tsx`, `frontend/src/types/index.ts` (PR #52, commit `433d9c9`).
+- **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 local; 32/32 kiểm tra tự động trên Edge và Brave headless; đối chiếu SQL và API cho KPI, tổng theo danh mục và món, drilldown từng món, lọc khu vực và danh mục, xuất 3 định dạng.
+- **Reflection:** Số liệu dashboard chỉ đáng tin khi đối chiếu độc lập với SQL và kiểm tra cả ảnh chụp sau khi hiệu ứng biểu đồ kết thúc.
