@@ -219,6 +219,29 @@ export interface DishPage {
   totalPages: number;
 }
 
+/** One row of `GET /api/menu/dishes/{id}/prices` (the open row has no `effectiveTo`). */
+export interface DishPriceRecord {
+  id: string;
+  dishId: string;
+  price: number;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+}
+
+/** One validation problem from `POST /api/xml/bills/import` (line and column are 0 for business-rule errors). */
+export interface XmlImportError {
+  lineNumber: number;
+  linePosition: number;
+  severity: string;
+  message: string;
+}
+
+export interface XmlImportResult {
+  isValid: boolean;
+  importedBillsCount: number;
+  errors: XmlImportError[];
+}
+
 export type OrderStatus = 'Open' | 'Billing' | 'Closed' | 'Cancelled';
 export type OrderLineStatus = 'Draft' | 'SentToKitchen' | 'Served' | 'Cancelled';
 export type KitchenTicketStatus = 'Queued' | 'Preparing' | 'Ready' | 'Served' | 'Cancelled';
