@@ -1,1 +1,96 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/*
+ * Warm Soft UI design tokens. Use the generated utilities (bg-cream, text-ink,
+ * shadow-soft-md, rounded-card, ...) instead of raw colours in components.
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Primary */
+  --color-brand: #c82027;
+  --color-brand-bright: #e3262e;
+  --color-brand-dark: #971b1e;
+  --color-burgundy: #4a1010;
+
+  /* Backgrounds */
+  --color-cream: #fff7ee;
+  --color-sand: #f8ebdd;
+  --color-sand-deep: #f6e6d4;
+  --color-card: #fffcf8;
+  --color-paper: #ffffff;
+  --color-divider: #f0e4d8;
+  --color-divider-strong: #e2d1c0;
+
+  /* Text. muted is a touch darker than the brand sheet (#81766F) so small text reaches WCAG AA on cream. */
+  --color-ink: #211c1a;
+  --color-ink-soft: #514740;
+  --color-muted: #6f645d;
+  --color-faint: #a99c92;
+  --color-footer: #2b211e;
+
+  /* Supporting */
+  --color-gold: #e5a52d;
+  --color-gold-ink: #7a5410;
+  --color-gold-tint: #fcf1da;
+  --color-gold-line: #f0d9a0;
+  --color-success: #3c8a58;
+  --color-success-ink: #2a6b41;
+  --color-success-tint: #e8f3ec;
+  --color-success-line: #bfdcc9;
+  --color-danger-tint: #fcebea;
+  --color-danger-line: #f2c9cb;
+  --color-info: #2f6585;
+  --color-info-tint: #e6f0f6;
+  --color-info-line: #bcd5e3;
+  --color-plum: #6b2a4a;
+  --color-plum-tint: #f5e8ee;
+  --color-plum-line: #e2c2d1;
+
+  /* Shadows: warm, never grey */
+  --shadow-soft-sm: 0 2px 8px rgba(80, 45, 20, 0.05);
+  --shadow-soft-md: 0 4px 16px rgba(80, 45, 20, 0.08);
+  --shadow-soft-lg: 0 8px 28px rgba(80, 45, 20, 0.1);
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-input: 14px;
+  --radius-card: 18px;
+  --radius-banner: 24px;
+  --radius-panel: 28px;
+}
+
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Visible keyboard focus everywhere, brand coloured. */
+:where(a, button, input, select, textarea, summary, [role="switch"], [role="tab"], [role="radio"]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-cream), 0 0 0 4px color-mix(in srgb, var(--color-brand) 45%, transparent);
+}
+
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion is decoration only: switch it off when the user asks. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

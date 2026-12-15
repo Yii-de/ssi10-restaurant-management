@@ -4,6 +4,8 @@ import { apiClient, getApiErrorMessage } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import { Badge, Button, Card, EmptyState, Eyebrow, Modal, Notice, PageHeader, StatusPill, Tabs, Textarea, cx } from '../components/ui';
+import type { BadgeTone } from '../components/ui';
 import type { KdsTicket, KdsTicketStatus } from '../types';
 
 const POLL_INTERVAL_MS = 8000;
@@ -14,10 +16,10 @@ const REASON_MAX_LENGTH = 200;
 const WARN_MINUTES = 15;
 const LATE_MINUTES = 25;
 
-const BOARD_COLUMNS: { status: KdsTicketStatus; title: string; accent: string }[] = [
-  { status: 'Queued', title: 'Queued', accent: 'border-sky-300 bg-sky-50' },
-  { status: 'Preparing', title: 'Preparing', accent: 'border-amber-300 bg-amber-50' },
-  { status: 'Ready', title: 'Ready', accent: 'border-emerald-300 bg-emerald-50' },
+const BOARD_COLUMNS: { status: KdsTicketStatus; title: string; tone: BadgeTone }[] = [
+  { status: 'Queued', title: 'Queued', tone: 'info' },
+  { status: 'Preparing', title: 'Preparing', tone: 'gold' },
+  { status: 'Ready', title: 'Ready', tone: 'success' },
 ];
 const BOARD_STATUSES = BOARD_COLUMNS.map((c) => c.status);
 const HISTORY_STATUSES: KdsTicketStatus[] = ['Served', 'Cancelled'];
@@ -56,70 +58,39 @@ const CancelDialog: React.FC<CancelDialogProps> = ({ ticket, busy, onConfirm, on
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const trimmed = reason.trim();
 
-  useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    inputRef.current?.focus();
-    return () => previouslyFocused?.focus();
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, onClose]);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={() => !busy && onClose()}>
+    <Modal title={`Cancel ticket ${ticket.ticketNumber}?`} titleId="cancel-ticket-title" busy={busy} onClose={onClose} initialFocus={inputRef}>
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cancel-ticket-title"
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
           if (trimmed) onConfirm(trimmed);
         }}
       >
-        <h2 id="cancel-ticket-title" className="text-lg font-semibold text-slate-900">
-          Cancel ticket {ticket.ticketNumber}?
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-ink-soft">
           Table {ticket.order?.restaurantTable?.code ?? '?'} · currently {ticket.status}. Its dishes are cancelled and will not be billed.
         </p>
-        <label className="mt-4 block text-sm font-medium text-slate-700">
+        <label className="mt-4 block text-sm font-semibold text-ink-soft">
           Reason (required)
-          <textarea
+          <Textarea
             ref={inputRef}
             value={reason}
             maxLength={REASON_MAX_LENGTH}
             rows={3}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g. Guest changed their mind"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+            className="mt-1.5"
           />
         </label>
         <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-          >
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
             Keep ticket
-          </button>
-          <button
-            type="submit"
-            disabled={busy || !trimmed}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-          >
+          </Button>
+          <Button type="submit" disabled={busy || !trimmed}>
             {busy ? 'Working...' : 'Cancel ticket'}
-          </button>
+          </Button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 };
 
@@ -153,12 +124,13 @@ const TicketCard: React.FC<TicketCardProps> = ({
   const minutes = minutesSince(ticket.sentAt, now);
   const clockStyle =
     !open || ticket.status === 'Ready'
-      ? 'bg-slate-100 text-slate-700'
+      ? 'bg-sand text-ink-soft'
       : minutes >= LATE_MINUTES
-        ? 'bg-red-100 text-red-800'
+        ? 'bg-danger-tint text-brand-dark'
         : minutes >= WARN_MINUTES
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-slate-100 text-slate-700';
+          ? 'bg-gold-tint text-gold-ink'
+          : 'bg-sand text-ink-soft';
+  const accent = ticket.status === 'Cancelled' ? 'border-l-brand' : ticket.status === 'Ready' || ticket.status === 'Served' ? 'border-l-success' : ticket.status === 'Preparing' ? 'border-l-gold' : 'border-l-info';
   const table = ticket.order?.restaurantTable?.code ?? '?';
 
   const primary =
@@ -172,80 +144,64 @@ const TicketCard: React.FC<TicketCardProps> = ({
   const showCancel = canCancel && (ticket.status === 'Queued' || ticket.status === 'Preparing');
 
   return (
-    <li className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+    <Card as="li" className={cx('border-l-[6px] !p-4', accent)}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-lg font-bold text-slate-900">Table {table}</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xl font-extrabold text-ink">Table {table}</p>
+          <p className="text-[13px] text-muted">
             {ticket.ticketNumber} · sent {formatTime(ticket.sentAt)}
           </p>
         </div>
         {open ? (
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${clockStyle}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${clockStyle}`}
             title={ticket.status === 'Ready' ? 'Minutes since the ticket was sent' : undefined}
           >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            <Clock className="h-4 w-4" aria-hidden="true" />
             {minutes < 1 ? '<1 min' : `${minutes} min`}
           </span>
         ) : (
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              ticket.status === 'Cancelled' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'
-            }`}
-          >
+          <StatusPill tone={ticket.status === 'Cancelled' ? 'brand' : 'neutral'} className="shrink-0">
             {ticket.status}
-          </span>
+          </StatusPill>
         )}
       </div>
 
-      <ul className="mt-3 space-y-1.5">
+      <ul className="mt-3 space-y-2">
         {ticket.lines.map((line) => (
-          <li
-            key={line.id}
-            className={`text-sm ${line.status === 'Cancelled' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
-          >
-            <span className="font-semibold">{line.quantity} ×</span> {line.dish?.name ?? 'Dish'}
-            {line.note && <span className="block text-xs font-medium italic text-amber-700">Note: {line.note}</span>}
+          <li key={line.id} className={`text-base leading-snug ${line.status === 'Cancelled' ? 'text-faint line-through' : 'text-ink'}`}>
+            <span className="font-extrabold">{line.quantity} ×</span> {line.dish?.name ?? 'Dish'}
+            {line.note && <span className="block text-sm font-semibold italic text-gold-ink">Note: {line.note}</span>}
           </li>
         ))}
       </ul>
-      {ticket.notes && <p className="mt-2 text-xs italic text-slate-500">{ticket.notes}</p>}
+      {ticket.notes && <p className="mt-2 text-sm italic text-muted">{ticket.notes}</p>}
 
       {open && (primary || showCancel) && (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-4 flex gap-2">
           {primary && (
-            <button
-              type="button"
+            <Button
               disabled={locked}
               aria-label={`${primary.label} for ${ticket.ticketNumber}`}
               onClick={() => onAdvance(ticket, primary.next)}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              className="flex-1"
             >
               {primary.icon}
               {busy ? 'Working...' : primary.label}
-            </button>
+            </Button>
           )}
           {showCancel && (
-            <button
-              type="button"
-              disabled={locked}
-              aria-label={`Cancel ${ticket.ticketNumber}`}
-              onClick={() => onCancel(ticket)}
-              className="inline-flex items-center justify-center gap-1 rounded-lg border border-rose-300 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-            >
+            <Button variant="secondary" disabled={locked} aria-label={`Cancel ${ticket.ticketNumber}`} onClick={() => onCancel(ticket)} className="!border-danger-line !text-brand-dark hover:!bg-danger-tint">
               <X className="h-4 w-4" aria-hidden="true" />
               Cancel
-            </button>
+            </Button>
           )}
         </div>
       )}
       {open && !primary && !showCancel && (
-        <p className="mt-3 text-xs text-slate-400">
-          {ticket.status === 'Ready' ? 'Waiting for service.' : 'Waiting for the kitchen.'}
-        </p>
+        <p className="mt-3 text-sm text-muted">{ticket.status === 'Ready' ? 'Waiting for service.' : 'Waiting for the kitchen.'}</p>
       )}
-    </li>
+    </Card>
   );
 };
 
@@ -379,84 +335,61 @@ export const KitchenKdsPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Kitchen Display (KDS)</h2>
-          <p className="text-sm text-slate-500">
-            Tickets sent from the tables appear here automatically (refresh every {POLL_INTERVAL_MS / 1000} seconds).
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <p className="text-xs text-slate-500" aria-live="off">
-            {lastUpdated ? `Updated ${formatClock(lastUpdated)}` : 'Loading...'}
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadRef.current()}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-          >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh
-          </button>
-        </div>
-      </header>
+    <div className="space-y-6">
+      <PageHeader
+        title="Kitchen Display (KDS)"
+        subtitle={`Tickets sent from the tables appear here automatically (refresh every ${POLL_INTERVAL_MS / 1000} seconds).`}
+        actions={
+          <>
+            <p className="text-sm text-muted" aria-live="off">
+              {lastUpdated ? `Updated ${formatClock(lastUpdated)}` : 'Loading...'}
+            </p>
+            <Button variant="secondary" onClick={() => void loadRef.current()} disabled={refreshing}>
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
-      <div role="tablist" aria-label="Ticket view" className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
-        {(
-          [
-            ['board', 'Active board'],
-            ['history', 'Served / Cancelled'],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => changeTab(key)}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium cursor-pointer ${
-              tab === key ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label="Ticket view"
+        value={tab}
+        onChange={changeTab}
+        tabs={[
+          { id: 'board', label: 'Active board' },
+          { id: 'history', label: 'Served / Cancelled' },
+        ]}
+      />
 
       {refreshError && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <Notice tone="danger">
           {refreshError}
           {lastUpdated ? ` Showing the data from ${formatClock(lastUpdated)}; trying again automatically.` : ''}
-        </p>
+        </Notice>
       )}
 
       {!ready && !refreshError && <LoadingSpinner label="Loading tickets..." />}
 
       {ready && tab === 'board' && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 min-[992px]:grid-cols-3">
           {BOARD_COLUMNS.map((column) => {
             const items = byStatus.get(column.status) ?? [];
             return (
-              <section
-                key={column.status}
-                aria-label={`${column.title} tickets`}
-                className={`rounded-xl border p-3 ${column.accent}`}
-              >
-                <h3 className="mb-3 flex items-center justify-between text-sm font-semibold text-slate-800">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ChefHat className="h-4 w-4" aria-hidden="true" />
+              <section key={column.status} aria-label={`${column.title} tickets`} className="rounded-panel bg-sand p-4">
+                <h2 className="mb-4 flex items-center justify-between text-lg font-extrabold text-ink">
+                  <span className="inline-flex items-center gap-2">
+                    <ChefHat className="h-5 w-5 text-brand" aria-hidden="true" />
                     {column.title}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-700">{items.length}</span>
-                </h3>
+                  <Badge tone={column.tone} className="!text-[13px] tabular-nums">
+                    {items.length}
+                  </Badge>
+                </h2>
                 {items.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-slate-300 bg-white/60 p-4 text-center text-sm text-slate-500">
-                    No tickets
-                  </p>
+                  <EmptyState title="No tickets" className="rounded-card border-2 border-dashed border-divider-strong bg-card/60 !py-6" />
                 ) : (
-                  <ul className="space-y-3">{items.map(renderCard)}</ul>
+                  <ul className="space-y-4">{items.map(renderCard)}</ul>
                 )}
               </section>
             );
@@ -465,16 +398,15 @@ export const KitchenKdsPage: React.FC = () => {
       )}
 
       {ready && tab === 'history' && (
-        <section aria-label="Served and cancelled tickets" className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <h3 className="mb-3 text-sm font-semibold text-slate-800">
-            Served and cancelled <span className="font-normal text-slate-500">(latest {HISTORY_LIMIT}, newest first)</span>
-          </h3>
+        <section aria-label="Served and cancelled tickets" className="rounded-panel bg-sand p-4">
+          <Eyebrow className="mb-3 !normal-case !tracking-normal text-sm">
+            <span className="text-lg font-extrabold text-ink">Served and cancelled</span>{' '}
+            <span className="font-normal text-muted">(latest {HISTORY_LIMIT}, newest first)</span>
+          </Eyebrow>
           {history.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-300 bg-white/60 p-4 text-center text-sm text-slate-500">
-              No served or cancelled tickets yet.
-            </p>
+            <EmptyState title="No served or cancelled tickets yet." className="rounded-card border-2 border-dashed border-divider-strong bg-card/60 !py-6" />
           ) : (
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{history.map(renderCard)}</ul>
+            <ul className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1200px]:grid-cols-3">{history.map(renderCard)}</ul>
           )}
         </section>
       )}

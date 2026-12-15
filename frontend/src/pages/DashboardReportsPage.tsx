@@ -13,10 +13,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Download, X } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { apiClient, getApiErrorMessage } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../components/Toast';
+import { Button, Card, cx, EmptyState, fieldClass, labelClass, Modal, Notice, PageHeader } from '../components/ui';
+import {
+  CHART_AXIS,
+  CHART_BAR,
+  CHART_COLORS,
+  CHART_CURSOR,
+  CHART_GRID,
+  CHART_TOOLTIP_STYLE,
+} from '../chartColors';
 import type {
   DashboardResponse,
   DishSummaryRow,
@@ -37,7 +46,6 @@ interface Filters {
 
 const EXPORT_FORMATS: ExportFormat[] = ['csv', 'json', 'xml'];
 const DEFAULT_RANGE_DAYS = 30;
-const CHART_COLORS = ['#f59e0b', '#0ea5e9', '#10b981', '#8b5cf6', '#ef4444', '#64748b', '#ec4899', '#14b8a6'];
 
 /** Local calendar date as YYYY-MM-DD (not UTC, so "today" is the user's today). */
 const toDateInputValue = (d: Date): string => {
@@ -101,11 +109,11 @@ const blobErrorToMessage = async (error: unknown, fallback: string): Promise<str
 };
 
 const KpiCard: React.FC<{ label: string; value: string; hint?: string }> = ({ label, value, hint }) => (
-  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-    <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
-    {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-  </div>
+  <Card className="p-5">
+    <p className="text-xs font-bold uppercase tracking-wider text-muted">{label}</p>
+    <p className="mt-2 text-[28px] font-extrabold leading-tight tabular-nums text-ink">{value}</p>
+    {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+  </Card>
 );
 
 interface DrilldownModalProps {
@@ -134,62 +142,21 @@ const DrilldownModal: React.FC<DrilldownModalProps> = ({ dish, filters, onClose 
     };
   }, [dish.dishId, filters]);
 
-  useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      previouslyFocused?.focus();
-    };
-  }, [onClose]);
-
   const total = useMemo(() => (lines ?? []).reduce((sum, l) => sum + l.lineTotal, 0), [lines]);
   const quantity = useMemo(() => (lines ?? []).reduce((sum, l) => sum + l.quantity, 0), [lines]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="drilldown-title"
-        className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-xl bg-white shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-5">
-          <div>
-            <h3 id="drilldown-title" className="text-lg font-semibold text-slate-900">
-              {dish.dishName} <span className="font-normal text-slate-500">({dish.dishCode})</span>
-            </h3>
-            <p className="text-sm text-slate-500">Source bill lines behind this row, under the current filters.</p>
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            aria-label="Close"
-            onClick={onClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal title={`${dish.dishName} (${dish.dishCode})`} titleId="drilldown-title" size="xl" onClose={onClose} initialFocus={closeRef}>
+      <p className="mt-1 text-sm text-muted">Source bill lines behind this row, under the current filters.</p>
 
-        <div className="overflow-auto p-5">
-          {error && (
-            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-              {error}
-            </p>
-          )}
-          {!error && lines === null && <LoadingSpinner label="Loading bill lines..." />}
-          {lines !== null && lines.length === 0 && (
-            <p className="p-6 text-center text-sm text-slate-500">No bill lines for this dish.</p>
-          )}
-          {lines !== null && lines.length > 0 && (
+      <div className="mt-4">
+        {error && <Notice tone="danger">{error}</Notice>}
+        {!error && lines === null && <LoadingSpinner label="Loading bill lines..." />}
+        {lines !== null && lines.length === 0 && <EmptyState title="No bill lines for this dish." className="py-6" />}
+        {lines !== null && lines.length > 0 && (
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-500">
+              <thead className="text-xs font-bold uppercase tracking-wider text-muted">
                 <tr>
                   <th className="py-2 pr-3">Bill</th>
                   <th className="py-2 pr-3">Paid at</th>
@@ -199,7 +166,7 @@ const DrilldownModal: React.FC<DrilldownModalProps> = ({ dish, filters, onClose 
                   <th className="py-2 text-right">Line total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-divider">
                 {lines.map((l, i) => (
                   <tr key={`${l.billCode}-${i}`}>
                     <td className="py-2 pr-3 font-mono text-xs">{l.billCode}</td>
@@ -207,14 +174,14 @@ const DrilldownModal: React.FC<DrilldownModalProps> = ({ dish, filters, onClose 
                     <td className="py-2 pr-3">
                       {l.areaCode} / {l.tableCode}
                     </td>
-                    <td className="py-2 pr-3 text-right">{l.quantity}</td>
-                    <td className="py-2 pr-3 text-right">{formatVnd(l.unitPrice)}</td>
-                    <td className="py-2 text-right font-medium">{formatVnd(l.lineTotal)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{l.quantity}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatVnd(l.unitPrice)}</td>
+                    <td className="py-2 text-right font-semibold tabular-nums">{formatVnd(l.lineTotal)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-slate-200 font-semibold">
+                <tr className="border-t-2 border-divider-strong font-bold tabular-nums">
                   <td className="py-2" colSpan={3}>
                     Total ({lines.length} lines)
                   </td>
@@ -224,10 +191,16 @@ const DrilldownModal: React.FC<DrilldownModalProps> = ({ dish, filters, onClose 
                 </tr>
               </tfoot>
             </table>
-          )}
-        </div>
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="mt-5 flex justify-end">
+        <Button ref={closeRef} variant="secondary" aria-label="Close" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    </Modal>
   );
 };
 
@@ -328,45 +301,42 @@ export const DashboardReportsPage: React.FC = () => {
     [data],
   );
 
-  const inputClass =
-    'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500';
+  const inputClass = cx(fieldClass, 'mt-1.5 h-11 font-normal');
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Dashboard & Reports</h2>
-          <p className="text-sm text-slate-500">
-            Revenue, kitchen and cancellation figures for paid bills, with drill-down to the source bill lines.
-          </p>
-        </div>
-        <div className="flex items-center gap-2" role="group" aria-label="Export report">
-          {EXPORT_FORMATS.map((format) => (
-            <button
-              key={format}
-              type="button"
-              onClick={() => void handleExport(format)}
-              disabled={rangeInvalid || exporting !== null}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {exporting === format ? 'Exporting...' : format.toUpperCase()}
-            </button>
-          ))}
-        </div>
-      </header>
+    <div className="space-y-6">
+      <PageHeader
+        title="Dashboard & Reports"
+        subtitle="Revenue, kitchen and cancellation figures for paid bills, with drill-down to the source bill lines."
+        actions={
+          <div className="flex items-center gap-2" role="group" aria-label="Export report">
+            {EXPORT_FORMATS.map((format) => (
+              <Button
+                key={format}
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleExport(format)}
+                disabled={rangeInvalid || exporting !== null}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {exporting === format ? 'Exporting...' : format.toUpperCase()}
+              </Button>
+            ))}
+          </div>
+        }
+      />
 
-      <section aria-label="Filters" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <Card as="section" aria-label="Filters" className="p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             From date
             <input type="date" value={filters.fromDate} max={filters.toDate} onChange={updateFilter('fromDate')} className={inputClass} />
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             To date
             <input type="date" value={filters.toDate} min={filters.fromDate} onChange={updateFilter('toDate')} className={inputClass} />
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Dining area
             <select value={filters.areaId} onChange={updateFilter('areaId')} className={inputClass}>
               <option value="">All areas</option>
@@ -377,7 +347,7 @@ export const DashboardReportsPage: React.FC = () => {
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelClass}>
             Menu category
             <select value={filters.categoryId} onChange={updateFilter('categoryId')} className={inputClass}>
               <option value="">All categories</option>
@@ -390,27 +360,23 @@ export const DashboardReportsPage: React.FC = () => {
           </label>
         </div>
         {rangeInvalid ? (
-          <p role="alert" className="mt-3 text-sm text-red-700">
+          <Notice tone="danger" className="mt-3">
             Pick a valid date range: "From date" must be on or before "To date".
-          </p>
+          </Notice>
         ) : (
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-muted">
             Date range and area apply to the KPIs, charts and tables. The category filter narrows the category chart, dish table and
             export only. Active tables is the live count and ignores the filters.
           </p>
         )}
-      </section>
+      </Card>
 
-      {loadError && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          {loadError}
-        </p>
-      )}
+      {loadError && <Notice tone="danger">{loadError}</Notice>}
 
       {loading && !data && <LoadingSpinner label="Loading dashboard..." />}
 
       {data && (
-        <div className={loading ? 'space-y-5 opacity-60 transition-opacity' : 'space-y-5'} aria-busy={loading}>
+        <div className={loading ? 'space-y-6 opacity-60 transition-opacity' : 'space-y-6'} aria-busy={loading}>
           <section aria-label="Key figures" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <KpiCard label="Total revenue" value={formatVnd(data.kpis.totalNetRevenue)} hint="Grand total of paid bills" />
             <KpiCard
@@ -432,33 +398,37 @@ export const DashboardReportsPage: React.FC = () => {
           </section>
 
           <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h3 className="text-base font-semibold text-slate-900">Peak hours</h3>
-              <p className="mb-2 text-xs text-slate-500">Paid bills per hour of day ({peak.label}).</p>
+            <Card className="p-5">
+              <h3 className="text-lg font-bold text-ink">Peak hours</h3>
+              <p className="mb-2 text-xs text-muted">Paid bills per hour of day ({peak.label}).</p>
               {peak.rows.length === 0 ? (
-                <p className="p-10 text-center text-sm text-slate-500">No paid bills in this range.</p>
+                <EmptyState title="No paid bills in this range." />
               ) : (
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={peak.rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="hour" tick={{ fontSize: 12 }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                      <Tooltip labelFormatter={(label) => `Hour ${String(label)}`} />
-                      <Bar dataKey="orderCount" name="Bills" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                      <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="hour" tick={{ fontSize: 12, fill: CHART_AXIS }} stroke={CHART_GRID} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: CHART_AXIS }} stroke={CHART_GRID} />
+                      <Tooltip
+                        labelFormatter={(label) => `Hour ${String(label)}`}
+                        contentStyle={CHART_TOOLTIP_STYLE}
+                        cursor={{ fill: CHART_CURSOR }}
+                      />
+                      <Bar dataKey="orderCount" name="Bills" fill={CHART_BAR} radius={[8, 8, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               )}
-            </div>
+            </Card>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h3 className="text-base font-semibold text-slate-900">Revenue by category</h3>
-              <p className="mb-2 text-xs text-slate-500">
+            <Card className="p-5">
+              <h3 className="text-lg font-bold text-ink">Revenue by category</h3>
+              <p className="mb-2 text-xs text-muted">
                 Item revenue before discount, service charge and VAT, so it is lower than Total revenue.
               </p>
               {data.categoryRevenue.length === 0 ? (
-                <p className="p-10 text-center text-sm text-slate-500">No sales in this range.</p>
+                <EmptyState title="No sales in this range." />
               ) : (
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
@@ -476,29 +446,30 @@ export const DashboardReportsPage: React.FC = () => {
                         ))}
                       </Pie>
                       <Tooltip
+                        contentStyle={CHART_TOOLTIP_STYLE}
                         formatter={(value) => {
                           const amount = Number(value);
                           const share = categoryTotal > 0 ? ` (${((amount / categoryTotal) * 100).toFixed(1)}%)` : '';
                           return `${formatVnd(amount)}${share}`;
                         }}
                       />
-                      <Legend formatter={(value) => <span className="text-slate-700">{String(value)}</span>} />
+                      <Legend formatter={(value) => <span className="text-ink-soft">{String(value)}</span>} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
               )}
-            </div>
+            </Card>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="text-base font-semibold text-slate-900">Revenue by dish</h3>
-            <p className="mb-3 text-xs text-slate-500">Select a row to see the bill lines behind it.</p>
+          <Card as="section" className="p-5">
+            <h3 className="text-lg font-bold text-ink">Revenue by dish</h3>
+            <p className="mb-3 text-xs text-muted">Select a row to see the bill lines behind it.</p>
             {data.dishSummary.length === 0 ? (
-              <p className="p-6 text-center text-sm text-slate-500">No sales in this range.</p>
+              <EmptyState title="No sales in this range." className="py-6" />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="text-xs uppercase text-slate-500">
+                  <thead className="text-xs font-bold uppercase tracking-wider text-muted">
                     <tr>
                       <th className="py-2 pr-3">Dish</th>
                       <th className="py-2 pr-3">Category</th>
@@ -506,12 +477,12 @@ export const DashboardReportsPage: React.FC = () => {
                       <th className="py-2 text-right">Revenue</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-divider">
                     {data.dishSummary.map((d) => (
                       <tr
                         key={d.dishId}
                         onClick={() => setSelectedDish(d)}
-                        className="cursor-pointer hover:bg-amber-50"
+                        className="cursor-pointer hover:bg-sand"
                       >
                         <td className="py-2 pr-3">
                           <button
@@ -520,20 +491,20 @@ export const DashboardReportsPage: React.FC = () => {
                               e.stopPropagation();
                               setSelectedDish(d);
                             }}
-                            className="text-left font-medium text-slate-900 hover:underline cursor-pointer"
+                            className="text-left font-semibold text-ink hover:text-brand hover:underline cursor-pointer"
                           >
                             {d.dishName}
                           </button>{' '}
-                          <span className="text-xs text-slate-500">{d.dishCode}</span>
+                          <span className="text-xs text-muted">{d.dishCode}</span>
                         </td>
                         <td className="py-2 pr-3">{d.categoryName}</td>
-                        <td className="py-2 pr-3 text-right">{d.quantitySold}</td>
-                        <td className="py-2 text-right font-medium">{formatVnd(d.grossRevenue)}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{d.quantitySold}</td>
+                        <td className="py-2 text-right font-bold tabular-nums">{formatVnd(d.grossRevenue)}</td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t-2 border-slate-200 font-semibold">
+                    <tr className="border-t-2 border-divider-strong font-bold tabular-nums">
                       <td className="py-2" colSpan={2}>
                         Total
                       </td>
@@ -544,7 +515,7 @@ export const DashboardReportsPage: React.FC = () => {
                 </table>
               </div>
             )}
-          </section>
+          </Card>
         </div>
       )}
 

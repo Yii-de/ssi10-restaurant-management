@@ -5,6 +5,8 @@ import { apiClient, getApiErrorMessage } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import { Button, Card, EmptyState, PageHeader, StatusPill, cx, fieldClass } from '../components/ui';
+import type { BadgeTone } from '../components/ui';
 import { getAllowedRoles } from '../config/routeAccess';
 import type { DiningArea, PagedResult, Reservation, ReservationStatus, RestaurantTable, TableStatus } from '../types';
 
@@ -12,21 +14,24 @@ const PAGE_SIZE = 100;
 const RESERVATION_DURATION_MINUTES = 120;
 
 const TABLE_STATUS_STYLES: Record<TableStatus, string> = {
-  Available: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  Reserved: 'border-amber-200 bg-amber-50 text-amber-800',
-  Occupied: 'border-rose-200 bg-rose-50 text-rose-800',
-  Billing: 'border-violet-200 bg-violet-50 text-violet-800',
-  Inactive: 'border-slate-200 bg-slate-100 text-slate-500',
+  Available: 'border-success-line bg-success-tint text-success-ink',
+  Reserved: 'border-gold-line bg-gold-tint text-gold-ink',
+  Occupied: 'border-danger-line bg-danger-tint text-brand-dark',
+  Billing: 'border-plum-line bg-plum-tint text-plum',
+  Inactive: 'border-divider bg-sand text-muted',
 };
 
-const RESERVATION_STATUS_STYLES: Record<ReservationStatus, string> = {
-  Pending: 'bg-sky-100 text-sky-800',
-  Confirmed: 'bg-emerald-100 text-emerald-800',
-  CheckedIn: 'bg-violet-100 text-violet-800',
-  Completed: 'bg-slate-100 text-slate-600',
-  Cancelled: 'bg-rose-100 text-rose-800',
-  NoShow: 'bg-orange-100 text-orange-800',
+const RESERVATION_STATUS_TONES: Record<ReservationStatus, BadgeTone> = {
+  Pending: 'info',
+  Confirmed: 'success',
+  CheckedIn: 'plum',
+  Completed: 'neutral',
+  Cancelled: 'brand',
+  NoShow: 'gold',
 };
+
+const fieldControl = cx(fieldClass, 'mt-1.5 block h-12');
+const textareaControl = cx(fieldClass, 'mt-1.5 block py-3');
 
 const toLocalDateTimeInput = (date: Date): string => {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -190,32 +195,27 @@ export const TablesReservationsPage: React.FC = () => {
   if (loading) return <LoadingSpinner label="Loading floor plan and reservations..." />;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Floor Plan & Reservations</h2>
-          <p className="mt-1 text-sm text-slate-500">Manage table availability, 120-minute reservations and walk-in seating.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadData()}
-          disabled={refreshing}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-        >
-          <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </header>
+    <div className="space-y-8">
+      <PageHeader
+        title="Floor Plan & Reservations"
+        subtitle="Manage table availability, 120-minute reservations and walk-in seating."
+        actions={
+          <Button variant="secondary" onClick={() => void loadData()} disabled={refreshing}>
+            <RefreshCw className={cx('h-4 w-4', refreshing && 'animate-spin')} aria-hidden="true" />
+            Refresh
+          </Button>
+        }
+      />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="floor-plan-heading">
+      <Card as="section" variant="panel" className="!p-6" aria-labelledby="floor-plan-heading">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 id="floor-plan-heading" className="text-lg font-semibold text-slate-900">Dining areas</h3>
-            <p className="text-sm text-slate-500">Choose an available table to open it for a walk-in.</p>
+            <h2 id="floor-plan-heading" className="text-2xl font-bold leading-[1.3] text-ink">Dining areas</h2>
+            <p className="text-sm text-muted">Choose an available table to open it for a walk-in.</p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
             {(['Available', 'Reserved', 'Occupied', 'Billing', 'Inactive'] as TableStatus[]).map((status) => (
-              <span key={status} className={`rounded-full border px-2.5 py-1 font-medium ${TABLE_STATUS_STYLES[status]}`}>
+              <span key={status} className={`rounded-full border px-3 py-1 font-semibold ${TABLE_STATUS_STYLES[status]}`}>
                 {status}
               </span>
             ))}
@@ -223,41 +223,41 @@ export const TablesReservationsPage: React.FC = () => {
         </div>
 
         {areas.length === 0 ? (
-          <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">No active dining areas were found.</p>
+          <EmptyState title="No active dining areas were found." />
         ) : (
           <div className="space-y-5">
             {areas.map((area) => {
               const areaTables = tables.filter((table) => table.diningAreaId === area.id);
               return (
                 <div key={area.id}>
-                  <h4 className="mb-2 flex items-center gap-2 font-semibold text-slate-800">
-                    <MapPin className="h-4 w-4 text-amber-600" /> {area.name}
-                    <span className="text-xs font-normal text-slate-400">{area.code}</span>
-                  </h4>
+                  <h3 className="mb-3 flex items-center gap-2 text-[17px] font-bold text-ink">
+                    <MapPin className="h-4 w-4 text-brand" aria-hidden="true" /> {area.name}
+                    <span className="text-xs font-normal text-muted">{area.code}</span>
+                  </h3>
                   {areaTables.length === 0 ? (
-                    <p className="text-sm text-slate-500">No tables in this area.</p>
+                    <p className="text-sm text-muted">No tables in this area.</p>
                   ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-5 min-[768px]:grid-cols-3 min-[1200px]:grid-cols-4">
                       {areaTables.map((table) => {
                         const canOpenWalkIn = canOpenWalkInTables && (table.status === 'Available' || table.status === 'Reserved');
                         return (
-                          <article key={table.id} className={`rounded-xl border p-4 ${TABLE_STATUS_STYLES[table.status]}`}>
+                          <article key={table.id} className={`flex flex-col rounded-card border-2 p-4 shadow-soft-sm ${TABLE_STATUS_STYLES[table.status]}`}>
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <h5 className="text-lg font-bold">{table.code}</h5>
-                                <p className="mt-1 flex items-center gap-1 text-sm"><Users className="h-4 w-4" /> Seats {table.capacity}</p>
+                                <h4 className="text-xl font-extrabold">{table.code}</h4>
+                                <p className="mt-1 flex items-center gap-1 text-sm"><Users className="h-4 w-4" aria-hidden="true" /> Seats {table.capacity}</p>
                               </div>
-                              <span className="rounded-full bg-white/70 px-2 py-1 text-xs font-semibold">{table.status}</span>
+                              <span className="rounded-full bg-card/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">{table.status}</span>
                             </div>
                             {canOpenWalkIn && (
-                              <button
-                                type="button"
+                              <Button
+                                size="sm"
                                 onClick={() => void handleOpenWalkIn(table)}
                                 disabled={walkInTableId !== null}
-                                className="mt-4 w-full rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="mt-4 w-full"
                               >
                                 {walkInTableId === table.id ? 'Opening...' : 'Open walk-in table'}
-                              </button>
+                              </Button>
                             )}
                           </article>
                         );
@@ -269,59 +269,57 @@ export const TablesReservationsPage: React.FC = () => {
             })}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.8fr)]">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(340px,0.8fr)]">
+        <Card variant="panel" className="!p-6">
           <div className="mb-4 flex items-center gap-2">
-            <CalendarDays className="h-5 w-5 text-amber-600" />
-            <h3 className="text-lg font-semibold text-slate-900">Reservations</h3>
+            <CalendarDays className="h-5 w-5 text-brand" aria-hidden="true" />
+            <h2 className="text-2xl font-bold leading-[1.3] text-ink">Reservations</h2>
           </div>
-          <label className="mb-4 block max-w-xs text-sm font-medium text-slate-700">
+          <label className="mb-5 block max-w-xs text-sm font-semibold text-ink-soft">
             Reservation date
             <input
               type="date"
               value={selectedDate}
               onChange={(event) => { setSelectedDate(event.target.value); setPage(1); }}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
+              className={fieldControl}
             />
           </label>
 
           {reservationsForDate.length === 0 ? (
-            <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">No reservations for this date.</p>
+            <EmptyState title="No reservations for this date." />
           ) : (
             <div className="space-y-3">
               {reservationsForDate.map((reservation) => {
                 const canManage = reservation.status === 'Pending' || reservation.status === 'Confirmed';
                 const isBusy = busyReservationId === reservation.id;
                 return (
-                  <article key={reservation.id} className="rounded-lg border border-slate-200 p-4">
+                  <article key={reservation.id} className="rounded-card border border-divider bg-paper p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h4 className="font-semibold text-slate-900">{reservation.customer?.fullName ?? 'Guest'} · {reservation.restaurantTable?.code ?? 'Table'}</h4>
-                        <p className="mt-1 text-sm text-slate-600">{reservation.code} · {reservation.customer?.phone}</p>
-                        <p className="mt-1 flex items-center gap-1 text-sm text-slate-600"><Clock3 className="h-4 w-4" />{formatDateTime(reservation.startTime)} – {formatDateTime(reservation.endTime)}</p>
-                        <p className="mt-1 text-sm text-slate-600">Party of {reservation.partySize}{reservation.notes ? ` · ${reservation.notes}` : ''}</p>
+                        <h3 className="font-bold text-ink">{reservation.customer?.fullName ?? 'Guest'} · {reservation.restaurantTable?.code ?? 'Table'}</h3>
+                        <p className="mt-1 text-sm text-ink-soft">{reservation.code} · {reservation.customer?.phone}</p>
+                        <p className="mt-1 flex items-center gap-1 text-sm text-ink-soft"><Clock3 className="h-4 w-4" />{formatDateTime(reservation.startTime)} – {formatDateTime(reservation.endTime)}</p>
+                        <p className="mt-1 text-sm text-ink-soft">Party of {reservation.partySize}{reservation.notes ? ` · ${reservation.notes}` : ''}</p>
                       </div>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${RESERVATION_STATUS_STYLES[reservation.status]}`}>
-                        {reservation.status}
-                      </span>
+                      <StatusPill tone={RESERVATION_STATUS_TONES[reservation.status]}>{reservation.status}</StatusPill>
                     </div>
                     {canManage && (canCheckInReservations || canCreateReservations) && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {canCheckInReservations && (
-                          <button type="button" disabled={isBusy} onClick={() => void handleReservationAction(reservation, 'check-in')} className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
-                            <Check className="h-3.5 w-3.5" /> Check in
-                          </button>
+                          <Button size="sm" disabled={isBusy} onClick={() => void handleReservationAction(reservation, 'check-in')} className="!bg-success hover:!bg-success-ink">
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" /> Check in
+                          </Button>
                         )}
                         {canCreateReservations && (
                           <>
-                            <button type="button" disabled={isBusy} onClick={() => void handleReservationAction(reservation, 'cancel')} className="inline-flex items-center gap-1 rounded-md border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60">
-                              <X className="h-3.5 w-3.5" /> Cancel
-                            </button>
-                            <button type="button" disabled={isBusy} onClick={() => void handleReservationAction(reservation, 'no-show')} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                            <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => void handleReservationAction(reservation, 'cancel')} className="!border-danger-line !text-brand-dark hover:!bg-danger-tint">
+                              <X className="h-3.5 w-3.5" aria-hidden="true" /> Cancel
+                            </Button>
+                            <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => void handleReservationAction(reservation, 'no-show')}>
                               No-show
-                            </button>
+                            </Button>
                           </>
                         )}
                       </div>
@@ -334,58 +332,58 @@ export const TablesReservationsPage: React.FC = () => {
 
           {totalPages > 1 && (
             <div className="mt-4 flex items-center justify-between text-sm">
-              <span className="text-slate-500">Page {page} of {totalPages}</span>
+              <span className="text-muted">Page {page} of {totalPages}</span>
               <div className="flex gap-2">
-                <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="rounded-md border px-3 py-1.5 disabled:opacity-40">Previous</button>
-                <button type="button" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)} className="rounded-md border px-3 py-1.5 disabled:opacity-40">Next</button>
+                <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</Button>
+                <Button size="sm" variant="secondary" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next</Button>
               </div>
             </div>
           )}
-        </div>
+        </Card>
 
         {canCreateReservations && (
-        <form onSubmit={(event) => void handleCreateReservation(event)} className="h-fit rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="mb-4 text-lg font-semibold text-slate-900">Create a 120-minute reservation</h3>
+        <form onSubmit={(event) => void handleCreateReservation(event)} className="h-fit rounded-panel bg-card p-6 shadow-soft-md">
+          <h2 className="mb-4 text-xl font-bold text-ink">Create a 120-minute reservation</h2>
           <div className="space-y-3">
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="block text-sm font-semibold text-ink-soft">
               Table
-              <select required value={selectedTableId} onChange={(event) => setSelectedTableId(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <select required value={selectedTableId} onChange={(event) => setSelectedTableId(event.target.value)} className={fieldControl}>
                 <option value="">Select a table</option>
                 {tables.filter((table) => table.status !== 'Inactive').map((table) => (
                   <option key={table.id} value={table.id}>{table.code} · {table.diningArea?.name ?? areas.find((area) => area.id === table.diningAreaId)?.name} · {table.capacity} seats</option>
                 ))}
               </select>
             </label>
-            {selectedTable && <p className="text-xs text-slate-500">Party size must not exceed this table’s capacity of {selectedTable.capacity}.</p>}
-            <label className="block text-sm font-medium text-slate-700">
+            {selectedTable && <p className="text-xs text-muted">Party size must not exceed this table’s capacity of {selectedTable.capacity}.</p>}
+            <label className="block text-sm font-semibold text-ink-soft">
               Customer name
-              <input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={120} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={120} className={fieldControl} />
             </label>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="block text-sm font-semibold text-ink-soft">
               Phone
-              <input required type="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} maxLength={40} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input required type="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} maxLength={40} className={fieldControl} />
             </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Email <span className="font-normal text-slate-400">(optional)</span>
-              <input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} maxLength={254} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label className="block text-sm font-semibold text-ink-soft">
+              Email <span className="font-normal text-muted">(optional)</span>
+              <input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} maxLength={254} className={fieldControl} />
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-semibold text-ink-soft">
                 Party size
-                <input required type="number" min={1} max={selectedTable?.capacity ?? 50} value={partySize} onChange={(event) => setPartySize(Number(event.target.value))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <input required type="number" min={1} max={selectedTable?.capacity ?? 50} value={partySize} onChange={(event) => setPartySize(Number(event.target.value))} className={fieldControl} />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-semibold text-ink-soft">
                 Start time
-                <input required type="datetime-local" min={toLocalDateTimeInput(new Date())} value={startTime} onChange={(event) => setStartTime(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <input required type="datetime-local" min={toLocalDateTimeInput(new Date())} value={startTime} onChange={(event) => setStartTime(event.target.value)} className={fieldControl} />
               </label>
             </div>
-            <label className="block text-sm font-medium text-slate-700">
-              Notes <span className="font-normal text-slate-400">(optional)</span>
-              <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} rows={2} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label className="block text-sm font-semibold text-ink-soft">
+              Notes <span className="font-normal text-muted">(optional)</span>
+              <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} rows={2} className={textareaControl} />
             </label>
-            <button type="submit" disabled={submitting || !selectedTable} className="w-full rounded-lg bg-amber-500 px-4 py-2.5 font-semibold text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60">
+            <Button type="submit" size="lg" disabled={submitting || !selectedTable} className="w-full">
               {submitting ? 'Creating reservation...' : 'Create reservation'}
-            </button>
+            </Button>
           </div>
         </form>
         )}

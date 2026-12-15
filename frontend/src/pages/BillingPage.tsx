@@ -1,11 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
-import { Banknote, CreditCard, Landmark, Lock, Receipt, RefreshCw, RotateCcw, Search, Tag } from 'lucide-react';
+import { Banknote, CreditCard, Landmark, Lock, Receipt, RefreshCw, RotateCcw, Tag } from 'lucide-react';
 import { apiClient, getApiErrorMessage } from '../api/client';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import {
+  Button,
+  Card,
+  CategoryChip,
+  cx,
+  EmptyState,
+  fieldClass,
+  Modal,
+  Notice,
+  PageHeader,
+  SearchInput,
+  StatusPill,
+  Textarea,
+} from '../components/ui';
+import type { BadgeTone } from '../components/ui';
 import type {
   BillDetail,
   BillListResponse,
@@ -29,12 +44,16 @@ const STATUS_FILTERS: { value: '' | BillStatus; label: string }[] = [
   { value: 'Reopened', label: 'Reopened' },
 ];
 
-const STATUS_STYLES: Record<BillStatus, string> = {
-  Draft: 'bg-sky-100 text-sky-800',
-  Paid: 'bg-emerald-100 text-emerald-800',
-  Reopened: 'bg-amber-100 text-amber-800',
-  Voided: 'bg-slate-100 text-slate-600',
+const STATUS_TONES: Record<BillStatus, BadgeTone> = {
+  Draft: 'info',
+  Paid: 'success',
+  Reopened: 'gold',
+  Voided: 'neutral',
 };
+
+const fieldControl = 'h-11';
+const labelText = 'text-sm font-semibold text-ink-soft';
+const sectionTitle = 'mb-2 text-xs font-bold uppercase tracking-wider text-muted';
 
 const METHODS: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
   { value: 'Cash', label: 'Cash', icon: <Banknote className="h-4 w-4" aria-hidden="true" /> },
@@ -65,9 +84,7 @@ const explain = (error: unknown, fallback: string): string => {
   return getApiErrorMessage(error, fallback);
 };
 
-const StatusBadge: React.FC<{ status: BillStatus }> = ({ status }) => (
-  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[status]}`}>{status}</span>
-);
+const StatusBadge: React.FC<{ status: BillStatus }> = ({ status }) => <StatusPill tone={STATUS_TONES[status]}>{status}</StatusPill>;
 
 /** Why a discount cannot be applied to this bill right now, or null when it can. */
 const discountBlockReason = (d: DiscountInfo, subTotal: number, now: number): string | null => {
@@ -97,28 +114,9 @@ const ReopenDialog: React.FC<ReopenDialogProps> = ({ bill, onSubmit, onClose }) 
   const length = reason.trim().length;
   const valid = length >= REASON_MIN_LENGTH;
 
-  useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    inputRef.current?.focus();
-    return () => previouslyFocused?.focus();
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !working) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [working, onClose]);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={() => !working && onClose()}>
+    <Modal title={<>Authorised Reopen: <span className="whitespace-nowrap">{bill.billCode}</span></>} titleId="reopen-title" busy={working} onClose={onClose} initialFocus={inputRef}>
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reopen-title"
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
           if (!valid || working) return;
@@ -129,52 +127,36 @@ const ReopenDialog: React.FC<ReopenDialogProps> = ({ bill, onSubmit, onClose }) 
           if (failure) setError(failure);
         }}
       >
-        <h2 id="reopen-title" className="text-lg font-semibold text-slate-900">
-          Authorised Reopen: {bill.billCode}
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-ink-soft">
           The payment is voided and the bill becomes Reopened so it can be corrected and settled again. The reason is kept in the
           audit trail.
         </p>
-        <label className="mt-4 block text-sm font-medium text-slate-700">
+        <label className={`mt-4 block ${labelText}`}>
           Reason (at least {REASON_MIN_LENGTH} characters)
-          <textarea
+          <Textarea
             ref={inputRef}
             value={reason}
             rows={3}
             maxLength={REASON_MAX_LENGTH}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g. Wrong discount code applied at the till"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+            className="mt-1.5 font-normal"
           />
         </label>
-        <p className={`mt-1 text-xs ${valid ? 'text-emerald-700' : 'text-slate-500'}`}>
+        <p className={`mt-1 text-xs ${valid ? 'text-success-ink' : 'text-muted'}`}>
           {length}/{REASON_MIN_LENGTH} characters{valid ? '' : ' minimum'}
         </p>
-        {error && (
-          <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
-          </p>
-        )}
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={working}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-          >
+        {error && <Notice tone="danger" className="mt-3">{error}</Notice>}
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose} disabled={working}>
             Keep paid
-          </button>
-          <button
-            type="submit"
-            disabled={!valid || working}
-            className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-          >
+          </Button>
+          <Button type="submit" disabled={!valid} loading={working}>
             {working ? 'Working...' : 'Reopen bill'}
-          </button>
+          </Button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 };
 
@@ -198,13 +180,12 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
   const enough = Number.isFinite(receivedNumber) && receivedNumber >= bill.grandTotal;
   const change = enough ? receivedNumber - bill.grandTotal : 0;
   const showShortfall = received.trim() !== '' && !enough;
-  const inputClass =
-    'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:bg-slate-50';
+  const inputClass = cx(fieldClass, fieldControl, 'mt-1.5 font-normal');
 
   return (
     <div className="space-y-5">
       <section aria-label="Discount">
-        <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <h4 className={`${sectionTitle} flex items-center gap-1.5`}>
           <Tag className="h-3.5 w-3.5" aria-hidden="true" />
           Discount
         </h4>
@@ -215,7 +196,7 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
             if (code.trim()) onApplyDiscount(code.trim());
           }}
         >
-          <label className="min-w-44 flex-1 text-sm font-medium text-slate-700">
+          <label className={`min-w-44 flex-1 ${labelText}`}>
             Pick a discount
             <select
               value={discounts.some((d) => d.code === code) ? code : ''}
@@ -235,7 +216,7 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
               })}
             </select>
           </label>
-          <label className="min-w-36 flex-1 text-sm font-medium text-slate-700">
+          <label className={`min-w-36 flex-1 ${labelText}`}>
             or type a code
             <input
               type="text"
@@ -247,24 +228,20 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
               className={inputClass}
             />
           </label>
-          <button
-            type="submit"
-            disabled={busy || code.trim() === ''}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-          >
+          <Button type="submit" disabled={busy || code.trim() === ''}>
             Apply
-          </button>
+          </Button>
         </form>
         {bill.discount && (
-          <p className="mt-2 text-xs text-slate-500">
-            Applied: <span className="font-semibold text-slate-700">{bill.discount.code}</span> ({bill.discount.name}). Applying
+          <p className="mt-2 text-xs text-muted">
+            Applied: <span className="font-semibold text-ink-soft">{bill.discount.code}</span> ({bill.discount.name}). Applying
             another code replaces it.
           </p>
         )}
       </section>
 
       <section aria-label="Payment">
-        <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Payment</h4>
+        <h4 className={sectionTitle}>Payment</h4>
         <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-3 gap-2">
           {METHODS.map((m) => (
             <button
@@ -279,11 +256,12 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
                 if (m.value !== 'Cash') setReceived(String(bill.grandTotal));
                 else setReceived('');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium cursor-pointer ${
+              className={cx(
+                'inline-flex h-11 items-center justify-center gap-1.5 rounded-full border-2 px-3 text-sm font-semibold transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
                 method === m.value
-                  ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
+                  ? 'border-brand bg-brand/8 text-brand'
+                  : 'border-divider-strong bg-card text-ink-soft hover:bg-sand',
+              )}
             >
               {m.icon}
               {m.label}
@@ -292,7 +270,7 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelText}>
             Amount received (VND)
             <div className="flex gap-2">
               <input
@@ -306,17 +284,12 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
                 aria-invalid={showShortfall}
                 className={inputClass}
               />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setReceived(String(bill.grandTotal))}
-                className="mt-1 shrink-0 rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-              >
+              <Button variant="secondary" className="mt-1.5 h-11 px-4" disabled={busy} onClick={() => setReceived(String(bill.grandTotal))}>
                 Exact
-              </button>
+              </Button>
             </div>
           </label>
-          <label className="text-sm font-medium text-slate-700">
+          <label className={labelText}>
             Reference (optional)
             <input
               type="text"
@@ -330,30 +303,30 @@ const SettlementPanel: React.FC<SettlementProps> = ({ bill, discounts, busy, onA
           </label>
         </div>
 
-        <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
+        <div className="mt-3 rounded-input bg-sand p-3 text-sm tabular-nums">
           <div className="flex justify-between">
-            <span className="text-slate-600">Due (GrandTotal)</span>
-            <span className="font-semibold text-slate-900">{money(bill.grandTotal)}</span>
+            <span className="text-ink-soft">Due (GrandTotal)</span>
+            <span className="font-bold text-ink">{money(bill.grandTotal)}</span>
           </div>
           <div className="mt-1 flex justify-between">
-            <span className="text-slate-600">Change to return</span>
-            <span className="font-semibold text-slate-900">{money(change)}</span>
+            <span className="text-ink-soft">Change to return</span>
+            <span className="font-bold text-ink">{money(change)}</span>
           </div>
         </div>
         {showShortfall && (
-          <p role="alert" className="mt-2 text-sm text-red-700">
+          <p role="alert" className="mt-2 text-sm text-brand-dark">
             The amount received must be at least {money(bill.grandTotal)}.
           </p>
         )}
 
-        <button
-          type="button"
+        <Button
+          size="lg"
           disabled={busy || !enough}
           onClick={() => onPay(method, receivedNumber, reference.trim())}
-          className="mt-3 w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          className="mt-3 w-full !bg-success hover:!bg-success-ink"
         >
           Take payment
-        </button>
+        </Button>
       </section>
     </div>
   );
@@ -565,116 +538,92 @@ export const BillingPage: React.FC = () => {
   const generateDrafts = generateFor ? generateFor.lines.filter((l) => l.status === 'Draft').length : 0;
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Billing & Cashier</h2>
-          <p className="text-sm text-slate-500">
-            Create bills, apply a discount, take payment and close the table. Paid bills are locked; only a Manager can reopen one.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={reload}
-          disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          Refresh
-        </button>
-      </header>
+    <div className="space-y-6">
+      <PageHeader
+        title="Billing & Cashier"
+        subtitle="Create bills, apply a discount, take payment and close the table. Paid bills are locked; only a Manager can reopen one."
+        actions={
+          <Button variant="secondary" onClick={reload} disabled={busy}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Refresh
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="space-y-5">
-          <section aria-label="Tables without a bill" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold text-slate-900">Tables without a bill</h3>
-            {waitingError && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                {waitingError}
-              </p>
-            )}
-            {!waitingError && waiting.length === 0 && <p className="text-sm text-slate-500">Every open table already has a bill.</p>}
+          <Card as="section" aria-label="Tables without a bill" className="p-5">
+            <h3 className="mb-3 text-base font-bold text-ink">Tables without a bill</h3>
+            {waitingError && <Notice tone="danger">{waitingError}</Notice>}
+            {!waitingError && waiting.length === 0 && <p className="text-sm text-muted">Every open table already has a bill.</p>}
             <ul className="space-y-2">
               {waiting.map((o) => {
                 const active = o.lines.filter((l) => l.status !== 'Cancelled');
                 const drafts = o.lines.filter((l) => l.status === 'Draft').length;
                 const sub = active.reduce((s, l) => s + l.quantity * l.unitPrice, 0);
                 return (
-                  <li key={o.id} className="rounded-lg border border-slate-200 p-3">
+                  <li key={o.id} className="rounded-input bg-sand/70 p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-sm font-semibold text-slate-900">
+                        <p className="text-sm font-bold text-ink">
                           Table {o.restaurantTable?.code ?? '?'}
-                          <span className="ml-1 font-normal text-slate-500">{o.restaurantTable?.diningArea?.name ?? ''}</span>
+                          <span className="ml-1 font-normal text-muted">{o.restaurantTable?.diningArea?.name ?? ''}</span>
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-muted">
                           {o.orderNumber} · {active.length} item{active.length === 1 ? '' : 's'} · {money(sub)} before charges
                         </p>
                       </div>
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
                         disabled={!canGenerate || busy || drafts > 0 || active.length === 0}
                         onClick={() => setGenerateFor(o)}
                         aria-label={`Create bill for table ${o.restaurantTable?.code ?? ''}`}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                       >
                         <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
                         Create bill
-                      </button>
+                      </Button>
                     </div>
                     {drafts > 0 && (
-                      <p className="mt-1 text-xs text-amber-700">
+                      <p className="mt-1 text-xs text-gold-ink">
                         {drafts} draft item{drafts === 1 ? ' is' : 's are'} not sent to the kitchen yet; a bill counts every line.
                       </p>
                     )}
-                    {drafts === 0 && active.length === 0 && <p className="mt-1 text-xs text-slate-500">No items on this order.</p>}
+                    {drafts === 0 && active.length === 0 && <p className="mt-1 text-xs text-muted">No items on this order.</p>}
                   </li>
                 );
               })}
             </ul>
-          </section>
+          </Card>
 
-          <section aria-label="Bills" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold text-slate-900">Bills</h3>
+          <Card as="section" aria-label="Bills" className="p-5">
+            <h3 className="mb-3 text-base font-bold text-ink">Bills</h3>
             <div role="group" aria-label="Filter by status" className="mb-3 flex flex-wrap gap-2">
               {STATUS_FILTERS.map((f) => (
-                <button
+                <CategoryChip
                   key={f.label}
-                  type="button"
-                  aria-pressed={statusFilter === f.value}
+                  active={statusFilter === f.value}
+                  className="px-3.5 py-1 text-xs"
                   onClick={() => {
                     setStatusFilter(f.value);
                     setPage(1);
                   }}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer ${
-                    statusFilter === f.value
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
                 >
                   {f.label}
-                </button>
+                </CategoryChip>
               ))}
             </div>
-            <div className="relative mb-3">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
-              <input
-                type="search"
-                aria-label="Search bills"
-                placeholder="Bill code, order or table"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-              />
-            </div>
+            <SearchInput
+              label="Search bills"
+              placeholder="Bill code, order or table"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              wrapperClassName="mb-3"
+              className="!h-11 !rounded-input"
+            />
 
-            {billsError && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                {billsError}
-              </p>
-            )}
+            {billsError && <Notice tone="danger">{billsError}</Notice>}
             {!bills && !billsError && <LoadingSpinner label="Loading bills..." className="p-3" />}
-            {bills && bills.items.length === 0 && <p className="py-4 text-center text-sm text-slate-500">No bills match.</p>}
+            {bills && bills.items.length === 0 && <EmptyState title="No bills match." className="py-6" />}
             <ul className="space-y-2">
               {bills?.items.map((b: BillSummary) => (
                 <li key={b.id}>
@@ -682,62 +631,57 @@ export const BillingPage: React.FC = () => {
                     type="button"
                     aria-pressed={b.id === selectedId}
                     onClick={() => selectBill(b.id)}
-                    className={`w-full rounded-lg border p-3 text-left cursor-pointer ${
-                      b.id === selectedId ? 'border-amber-500 bg-amber-50 ring-1 ring-amber-500' : 'border-slate-200 hover:bg-slate-50'
-                    }`}
+                    className={cx(
+                      'w-full rounded-input border-2 p-3 text-left transition-colors duration-200 cursor-pointer',
+                      b.id === selectedId ? 'border-brand bg-brand/8' : 'border-transparent bg-sand/70 hover:border-divider-strong',
+                    )}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900">Table {b.tableCode}</span>
+                      <span className="text-sm font-bold text-ink">Table {b.tableCode}</span>
                       <StatusBadge status={b.status} />
                     </span>
-                    <span className="mt-0.5 block font-mono text-xs text-slate-500">{b.billCode}</span>
-                    <span className="mt-1 flex items-center justify-between text-xs text-slate-600">
+                    <span className="mt-0.5 block font-mono text-xs text-muted">{b.billCode}</span>
+                    <span className="mt-1 flex items-center justify-between text-xs text-ink-soft">
                       <span>{formatDateTime(b.createdAt)}</span>
-                      <span className="text-sm font-semibold text-slate-900">{money(b.grandTotal)}</span>
+                      <span className="text-sm font-bold tabular-nums text-ink">{money(b.grandTotal)}</span>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
             {bills && bills.totalCount > PAGE_SIZE && (
-              <div className="mt-3 flex items-center justify-between text-xs text-slate-600">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                >
+              <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-soft">
+                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                   Previous
-                </button>
-                <span>
+                </Button>
+                <span className="text-center">
                   Page {page} of {totalPages} · {bills.totalCount} bills
                 </span>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                >
+                <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                   Next
-                </button>
+                </Button>
               </div>
             )}
-          </section>
+          </Card>
         </div>
 
-        <section aria-label="Bill detail" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:self-start">
+        <Card as="section" aria-label="Bill detail" variant="panel" className="lg:self-start">
           {!selectedId && (
-            <p className="p-10 text-center text-sm text-slate-500">Select a bill, or create one for a table, to see its details.</p>
+            <EmptyState
+              icon={<Receipt className="h-6 w-6" aria-hidden="true" />}
+              title="No bill selected"
+              description="Select a bill, or create one for a table, to see its details."
+            />
           )}
           {selectedId && (detailLoading || !detail) && <LoadingSpinner label="Loading bill..." />}
           {selectedId && !detailLoading && detail && (
             <div className="space-y-5" aria-busy={busy}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900">
+                  <h3 className="text-xl font-bold text-ink">
                     Table {detail.order.tableCode} · <span className="font-mono text-base">{detail.billCode}</span>
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {detail.order.orderNumber} · created {formatDateTime(detail.createdAt)}
                     {detail.paidAt ? ` · paid ${formatDateTime(detail.paidAt)}` : ''}
                   </p>
@@ -746,20 +690,20 @@ export const BillingPage: React.FC = () => {
               </div>
 
               {locked && (
-                <p role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                <Notice tone="success" className="flex items-start gap-2">
                   <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>This bill is paid and locked: discount and payment cannot be changed. The table has been released.</span>
-                </p>
+                </Notice>
               )}
               {detail.status === 'Reopened' && (
-                <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                <Notice tone="warning">
                   Reopened for correction. The previous payment is voided; apply the right discount if needed and take payment again.
-                </p>
+                </Notice>
               )}
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="text-xs uppercase text-slate-500">
+                  <thead className="text-xs font-bold uppercase tracking-wider text-muted">
                     <tr>
                       <th className="py-2 pr-3">Dish</th>
                       <th className="py-2 pr-3 text-right">Qty</th>
@@ -767,19 +711,19 @@ export const BillingPage: React.FC = () => {
                       <th className="py-2 text-right">Line total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-divider">
                     {detail.order.lines.map((l) => {
                       const cancelled = l.status === 'Cancelled';
                       return (
-                        <tr key={l.id} className={cancelled ? 'text-slate-400 line-through' : ''}>
+                        <tr key={l.id} className={cancelled ? 'text-faint line-through' : ''}>
                           <td className="py-2 pr-3">
-                            {l.dishName} <span className="text-xs text-slate-400">{l.dishCode}</span>
+                            {l.dishName} <span className="text-xs text-faint">{l.dishCode}</span>
                             {cancelled && <span className="ml-2 text-xs no-underline">(cancelled, not billed)</span>}
-                            {l.note && <span className="block text-xs italic text-slate-500">{l.note}</span>}
+                            {l.note && <span className="block text-xs italic text-muted">{l.note}</span>}
                           </td>
-                          <td className="py-2 pr-3 text-right">{l.quantity}</td>
-                          <td className="py-2 pr-3 text-right">{money(l.unitPrice)}</td>
-                          <td className="py-2 text-right">{money(l.quantity * l.unitPrice)}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{l.quantity}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{money(l.unitPrice)}</td>
+                          <td className="py-2 text-right font-semibold tabular-nums">{money(l.quantity * l.unitPrice)}</td>
                         </tr>
                       );
                     })}
@@ -787,26 +731,26 @@ export const BillingPage: React.FC = () => {
                 </table>
               </div>
 
-              <dl aria-label="Bill totals" className="space-y-1.5 rounded-lg bg-slate-50 p-4 text-sm">
+              <dl aria-label="Bill totals" className="space-y-2 rounded-card bg-sand p-5 text-sm tabular-nums">
                 <div className="flex justify-between">
-                  <dt className="text-slate-600">SubTotal</dt>
-                  <dd className="font-medium text-slate-900" data-testid="subtotal">{money(detail.subTotal)}</dd>
+                  <dt className="text-ink-soft">SubTotal</dt>
+                  <dd className="font-semibold text-ink" data-testid="subtotal">{money(detail.subTotal)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-600">DiscountAmount{detail.discount ? ` (${detail.discount.code})` : ''}</dt>
-                  <dd className="font-medium text-slate-900" data-testid="discount">{detail.discountAmount > 0 ? '-' : ''}{money(detail.discountAmount)}</dd>
+                  <dt className="text-ink-soft">DiscountAmount{detail.discount ? ` (${detail.discount.code})` : ''}</dt>
+                  <dd className="font-semibold text-ink" data-testid="discount">{detail.discountAmount > 0 ? '-' : ''}{money(detail.discountAmount)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-600">ServiceCharge ({SERVICE_CHARGE_LABEL})</dt>
-                  <dd className="font-medium text-slate-900" data-testid="service">{money(detail.serviceCharge)}</dd>
+                  <dt className="text-ink-soft">ServiceCharge ({SERVICE_CHARGE_LABEL})</dt>
+                  <dd className="font-semibold text-ink" data-testid="service">{money(detail.serviceCharge)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-600">TaxAmount ({VAT_LABEL})</dt>
-                  <dd className="font-medium text-slate-900" data-testid="tax">{money(detail.taxAmount)}</dd>
+                  <dt className="text-ink-soft">TaxAmount ({VAT_LABEL})</dt>
+                  <dd className="font-semibold text-ink" data-testid="tax">{money(detail.taxAmount)}</dd>
                 </div>
-                <div className="flex justify-between border-t border-slate-300 pt-2 text-base">
-                  <dt className="font-semibold text-slate-900">GrandTotal</dt>
-                  <dd className="font-bold text-slate-900" data-testid="grand">{money(detail.grandTotal)}</dd>
+                <div className="flex items-baseline justify-between border-t-2 border-dashed border-divider-strong pt-3">
+                  <dt className="text-base font-bold text-ink">GrandTotal</dt>
+                  <dd className="text-2xl font-extrabold text-brand" data-testid="grand">{money(detail.grandTotal)}</dd>
                 </div>
               </dl>
 
@@ -821,28 +765,27 @@ export const BillingPage: React.FC = () => {
                 />
               )}
               {editable && !canSettle && (
-                <p role="status" className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
-                  Your role can create and view bills. Discounts and payments are taken by the Cashier or a Manager.
-                </p>
+                <Notice tone="info">Your role can create and view bills. Discounts and payments are taken by the Cashier or a Manager.</Notice>
               )}
 
               {detail.payments.length > 0 && (
                 <section aria-label="Payments">
-                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Payments</h4>
+                  <h4 className={sectionTitle}>Payments</h4>
                   <ul className="space-y-1.5 text-sm">
                     {detail.payments.map((p) => (
                       <li
                         key={p.id}
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 ${
-                          p.status === 'Voided' ? 'text-slate-400 line-through' : 'text-slate-800'
-                        }`}
+                        className={cx(
+                          'flex flex-wrap items-center justify-between gap-2 rounded-input bg-sand/70 px-3 py-2',
+                          p.status === 'Voided' ? 'text-faint line-through' : 'text-ink',
+                        )}
                       >
                         <span>
                           {p.method} · {formatDateTime(p.paidAt)}
                           {p.referenceCode ? ` · ${p.referenceCode}` : ''}
                           {p.status === 'Voided' && <span className="ml-2 text-xs no-underline">(voided)</span>}
                         </span>
-                        <span className="font-semibold">{money(p.amount)}</span>
+                        <span className="font-bold tabular-nums">{money(p.amount)}</span>
                       </li>
                     ))}
                   </ul>
@@ -850,25 +793,20 @@ export const BillingPage: React.FC = () => {
               )}
 
               {locked && (
-                <div className="border-t border-slate-200 pt-4">
+                <div className="border-t border-divider pt-4">
                   {canReopen ? (
-                    <button
-                      type="button"
-                      onClick={() => setReopening(true)}
-                      disabled={busy}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
-                    >
+                    <Button variant="secondary" onClick={() => setReopening(true)} disabled={busy}>
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       Authorised Reopen
-                    </button>
+                    </Button>
                   ) : (
-                    <p className="text-sm text-slate-500">Only a Manager or Administrator can reopen a paid bill.</p>
+                    <p className="text-sm text-muted">Only a Manager or Administrator can reopen a paid bill.</p>
                   )}
                 </div>
               )}
             </div>
           )}
-        </section>
+        </Card>
       </div>
 
       <ConfirmModal
