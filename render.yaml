@@ -1,0 +1,26 @@
+# Render Blueprint — backend API (Docker) for SSI-10.
+# The PostgreSQL database lives on Neon (external), so no `databases:` block here.
+# Secrets are NOT stored in this file: values marked `sync: false` are entered once in the Render dashboard.
+services:
+  - type: web
+    name: ssi10-restaurant-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    # Deploys are triggered by .github/workflows/cd.yml (Deploy Hook) after CI, not on every push.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT
+        value: "8080"          # must match ASPNETCORE_URLS / EXPOSE in backend/Dockerfile
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AUTO_MIGRATE
+        value: "true"          # MigrateAsync() + idempotent seed on boot (never EnsureCreated)
+      - key: ConnectionStrings__DefaultConnection
+        sync: false            # Neon connection string (URI or key=value form, TLS required)
+      - key: Jwt__Secret
+        generateValue: true    # random private secret; the API refuses to start in Production without one
+      - key: Cors__AllowedOrigins__0
+        sync: false            # production frontend origin, e.g. https://<project>.vercel.app (no trailing slash)

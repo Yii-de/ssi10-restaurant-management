@@ -59,6 +59,14 @@ npm run dev
 | **KitchenStaff** | `kitchen` | `Demo@123` | Kitchen Display (KDS): `Queued -> Preparing -> Ready`, Báo hết món |
 | **Cashier** | `cashier` | `Demo@123` | Tạo Bill, Áp mã giảm giá, Thu tiền đóng bàn (Bị khóa `403` khi Bill đã `Paid`), XML Export/Import |
 
+## 3b. Triển Khai Cloud
+Backend (Render + Neon) và Frontend (Vercel/Cloudflare Pages): xem [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+| Thành phần | URL |
+| :--- | :--- |
+| Frontend | _chưa triển khai_ |
+| Backend API / Swagger | _chưa triển khai_ |
+
 ## 4. Phân Công Nhóm 4 Thành Viên (7 Ngày)
 - **BE1:** Hạ tầng DB/Docker/Deploy Render, Auth JWT 6 Roles, Khu vực & Bàn, Đặt bàn (Time Rule), Menu CRUD.
 - **BE2:** Luồng Order -> KitchenTicket -> StatusHistory, Billing/Discount/Payment/Reopen, XML/XSD Import-Export, Dashboard Aggregation & Seed Data.

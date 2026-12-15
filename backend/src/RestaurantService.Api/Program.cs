@@ -38,7 +38,8 @@ builder.Services.AddControllers()
         };
     });
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectionString = DeploymentConfig.NormalizeConnectionString(
+    builder.Configuration.GetConnectionString("DefaultConnection"));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
@@ -46,7 +47,8 @@ builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<XmlExchangeService>();
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
-var secret = jwtSection["Secret"] ?? "SSI10-Super-Secret-Development-Key-Change-In-Prod-2026!";
+var secret = jwtSection["Secret"] ?? DeploymentConfig.DevelopmentJwtSecret;
+DeploymentConfig.EnsureSafeJwtSecret(secret, builder.Environment.IsDevelopment());
 var keyBytes = Encoding.UTF8.GetBytes(secret);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
