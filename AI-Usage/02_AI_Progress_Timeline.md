@@ -261,3 +261,15 @@
 - **Implementation:** `README.md`, `backend/src/RestaurantService.Api/Program.cs`, `backend/src/RestaurantService.Api/Services/DeploymentConfig.cs`, `docs/DEPLOYMENT.md`, `frontend/.env.example`, `frontend/vercel.json`, `render.yaml` (PR #60, commit `860567a`).
 - **Verification:** dotnet build Release không lỗi; chạy thử API Production như trên; npm run build qua; vercel.json parse được; DbSeeder idempotent nên AUTO_MIGRATE an toàn khi khởi động lại.
 - **Reflection:** Với cấu hình deploy không thể chạy thử trên nhà cung cấp, cần ghi rõ phần nào đã kiểm chứng cục bộ và phần nào chỉ rõ khi deploy thật, thay vì khẳng định chạy được.
+
+---
+
+## Entry AI-024 — feat(ui): thiết kế lại giao diện Warm Soft UI cho frontend (#57) (2026-12-15)
+- **Initial state:** Thiết kế lại giao diện frontend theo phong cách Warm Soft UI (design tokens, component dùng chung, 8 màn hình) mà không đổi hành vi. (PR #58 by @trungdatrung).
+- **AI action:** Claude Code (`PROMPT-024`).
+- **AI output:** Bộ token trong index.css, thư mục components/ui với các primitive, Layout mới, restyle 8 trang, chartColors.ts cho Recharts và các bản sửa nhỏ sau khi test thủ công.
+- **Human evaluation:** Đã chạy lại các script UI cũ trên DB scratch (Billing 46/46, Menu & XML 56/56, POS 36/36, KDS 29/29), kiểm tra Dashboard bằng script riêng, kiểm tra menu theo từng role, hamburger, không tràn ngang ở 1440/768/390 px và thao tác thủ công trên Chrome. Phát hiện tương phản muted chưa đạt AA nên chỉnh màu, và sửa dialog Reopen ngắt dòng, toast che header.
+- **Decision:** **Modified**
+- **Implementation:** `.devcontainer/devcontainer.json`, `.devcontainer/start.sh`, `.gitattributes`, `frontend/index.html`, `frontend/package-lock.json`, `frontend/package.json`, `frontend/src/chartColors.ts`, `frontend/src/components/ConfirmModal.tsx` (+24 files) (PR #58, commit `0164c2a`).
+- **Verification:** npx tsc --noEmit và npm run build đều qua; grep không còn slate/amber hay mã hex ngoài index.css và chartColors.ts; các script regression và kiểm thử thủ công nêu trên.
+- **Reflection:** Với thay đổi chỉ về giao diện, chạy lại bộ test hành vi cũ sau khi cập nhật selector theo class là cách nhanh nhất để chắc chắn không đổi logic.

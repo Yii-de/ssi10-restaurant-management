@@ -116,3 +116,8 @@
 - **Prompt Summary:** Yêu cầu làm phần chuẩn bị deploy sau khi kiểm tra repo theo đề bài lớn: cấu hình Render, SPA fallback, CORS, biến môi trường và hướng dẫn, không tạo tài khoản hay secret.
 - **Output Summary:** DeploymentConfig.cs (chuyển URI Postgres, chặn JWT secret mặc định ở production), render.yaml, vercel.json, cập nhật .env.example, docs/DEPLOYMENT.md và mục README.
 - **Human Evaluation:** Đã build Release, chạy API ở môi trường Production để xác nhận (a) crash với thông báo rõ khi thiếu secret riêng, (b) health 200, đăng nhập 200 và CORS đúng origin khi dùng secret riêng cùng connection string dạng URI trỏ vào DB dev local, (c) origin lạ không nhận header CORS; build frontend với VITE_API_BASE_URL giả và thấy URL trong bundle. Giữ cách chặn khởi động thay vì chỉ cảnh báo vì secret dev là công khai. (*Decision: Modified*)
+
+## PROMPT-024 (Phase: Frontend — PR #58)
+- **Prompt Summary:** Yêu cầu restyle toàn bộ frontend sang Warm Soft UI theo đặc tả (token màu/bóng/bo góc, font Plus Jakarta Sans, header sticky, hamburger, từng màn hình), giữ nguyên API, RBAC, backend và xsd; không thêm tính năng khách hàng hay branding khác.
+- **Output Summary:** Bộ token trong index.css, thư mục components/ui với các primitive, Layout mới, restyle 8 trang, chartColors.ts cho Recharts và các bản sửa nhỏ sau khi test thủ công.
+- **Human Evaluation:** Đã chạy lại các script UI cũ trên DB scratch (Billing 46/46, Menu & XML 56/56, POS 36/36, KDS 29/29), kiểm tra Dashboard bằng script riêng, kiểm tra menu theo từng role, hamburger, không tràn ngang ở 1440/768/390 px và thao tác thủ công trên Chrome. Phát hiện tương phản muted chưa đạt AA nên chỉnh màu, và sửa dialog Reopen ngắt dòng, toast che header. (*Decision: Modified*)
