@@ -111,3 +111,8 @@
 - **Prompt Summary:** Yêu cầu đọc codebase Backend/XML hiện có để viết unit test xUnit (.NET 10) kiểm chứng công thức hóa đơn BILL-XML-0001, 5 ca biên thời gian đặt bàn 120p + walk-in 90p, XSD validation + rollback 3 mẫu XML, và xuất Postman Collection kèm báo cáo chạy Newman thực tế.
 - **Output Summary:** Sinh project RestaurantService.Tests với 35 test cases (BillingCalculatorTests, ReservationRuleValidatorTests, XmlExchangeTests), file SSI10_API_Tests.postman_collection.json gồm 58 requests/82 assertions và báo cáo Postman_Newman_Test_Report.md.
 - **Human Evaluation:** Kiểm tra target framework phải là net10.0 khớp CI thay vì net11.0 mặc định trên máy local, dùng SQLite in-memory relational connection để test thật BeginTransactionAsync/RollbackAsync của XmlExchangeController, và lọc bỏ hoàn toàn JWT token khỏi báo cáo Newman trước khi commit. (*Decision: Modified*)
+
+## PROMPT-023 (Phase: DevOps — PR #60)
+- **Prompt Summary:** Yêu cầu làm phần chuẩn bị deploy sau khi kiểm tra repo theo đề bài lớn: cấu hình Render, SPA fallback, CORS, biến môi trường và hướng dẫn, không tạo tài khoản hay secret.
+- **Output Summary:** DeploymentConfig.cs (chuyển URI Postgres, chặn JWT secret mặc định ở production), render.yaml, vercel.json, cập nhật .env.example, docs/DEPLOYMENT.md và mục README.
+- **Human Evaluation:** Đã build Release, chạy API ở môi trường Production để xác nhận (a) crash với thông báo rõ khi thiếu secret riêng, (b) health 200, đăng nhập 200 và CORS đúng origin khi dùng secret riêng cùng connection string dạng URI trỏ vào DB dev local, (c) origin lạ không nhận header CORS; build frontend với VITE_API_BASE_URL giả và thấy URL trong bundle. Giữ cách chặn khởi động thay vì chỉ cảnh báo vì secret dev là công khai. (*Decision: Modified*)

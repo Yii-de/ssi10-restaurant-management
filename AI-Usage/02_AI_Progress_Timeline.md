@@ -249,3 +249,15 @@
 - **Implementation:** `backend/RestaurantService.sln`, `backend/tests/RestaurantService.Tests/BillingCalculatorTests.cs`, `backend/tests/RestaurantService.Tests/ReservationRuleValidatorTests.cs`, `backend/tests/RestaurantService.Tests/RestaurantService.Tests.csproj`, `backend/tests/RestaurantService.Tests/XmlExchangeTests.cs`, `docs/postman/Postman_Newman_Test_Report.md`, `docs/postman/SSI10_API_Tests.postman_collection.json` (PR #59, commit `d2d3b25`).
 - **Verification:** Chạy dotnet build/test Release pass 35/35 tests và chạy npx newman run trên Docker PostgreSQL 16 pass 58/58 requests (82/82 assertions, 0 failed).
 - **Reflection:** Dùng SQLite in-memory cho phép kiểm chứng chính xác hành vi rollback transaction của EF Core trong unit test mà không phụ thuộc PostgreSQL bên ngoài khi chạy CI.
+
+---
+
+## Entry AI-023 — chore(deploy): chuẩn bị triển khai Neon + Render + Vercel (#22) (2026-12-15)
+- **Initial state:** Chuẩn bị cấu hình và tài liệu triển khai cloud (Neon, Render, Vercel/Cloudflare) cho backend và frontend. (PR #60 by @trungdatrung).
+- **AI action:** Claude Code (`PROMPT-023`).
+- **AI output:** DeploymentConfig.cs (chuyển URI Postgres, chặn JWT secret mặc định ở production), render.yaml, vercel.json, cập nhật .env.example, docs/DEPLOYMENT.md và mục README.
+- **Human evaluation:** Đã build Release, chạy API ở môi trường Production để xác nhận (a) crash với thông báo rõ khi thiếu secret riêng, (b) health 200, đăng nhập 200 và CORS đúng origin khi dùng secret riêng cùng connection string dạng URI trỏ vào DB dev local, (c) origin lạ không nhận header CORS; build frontend với VITE_API_BASE_URL giả và thấy URL trong bundle. Giữ cách chặn khởi động thay vì chỉ cảnh báo vì secret dev là công khai.
+- **Decision:** **Modified**
+- **Implementation:** `README.md`, `backend/src/RestaurantService.Api/Program.cs`, `backend/src/RestaurantService.Api/Services/DeploymentConfig.cs`, `docs/DEPLOYMENT.md`, `frontend/.env.example`, `frontend/vercel.json`, `render.yaml` (PR #60, commit `860567a`).
+- **Verification:** dotnet build Release không lỗi; chạy thử API Production như trên; npm run build qua; vercel.json parse được; DbSeeder idempotent nên AUTO_MIGRATE an toàn khi khởi động lại.
+- **Reflection:** Với cấu hình deploy không thể chạy thử trên nhà cung cấp, cần ghi rõ phần nào đã kiểm chứng cục bộ và phần nào chỉ rõ khi deploy thật, thay vì khẳng định chạy được.
