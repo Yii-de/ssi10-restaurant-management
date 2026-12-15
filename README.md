@@ -60,12 +60,14 @@ npm run dev
 | **Cashier** | `cashier` | `Demo@123` | Tạo Bill, Áp mã giảm giá, Thu tiền đóng bàn (Bị khóa `403` khi Bill đã `Paid`), XML Export/Import |
 
 ## 3b. Triển Khai Cloud
-Backend (Render + Neon) và Frontend (Vercel/Cloudflare Pages): xem [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Backend (Render + Neon) và Frontend (Vercel): xem [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Dùng 6 tài khoản demo ở mục 3 để đăng nhập. Gói Render miễn phí tự ngủ khi không có request, request đầu tiên có thể mất khoảng 50 giây.
 
 | Thành phần | URL |
 | :--- | :--- |
-| Frontend | _chưa triển khai_ |
-| Backend API / Swagger | _chưa triển khai_ |
+| Frontend (Vercel) | https://ssi10-restaurant-frontend.vercel.app |
+| Backend API (Render) | https://ssi10-restaurant-api.onrender.com |
+| Swagger | https://ssi10-restaurant-api.onrender.com/swagger |
+| Health check | https://ssi10-restaurant-api.onrender.com/api/health |
 
 ## 4. Phân Công Nhóm 4 Thành Viên (7 Ngày)
 - **BE1:** Hạ tầng DB/Docker/Deploy Render, Auth JWT 6 Roles, Khu vực & Bàn, Đặt bàn (Time Rule), Menu CRUD.
