@@ -10,7 +10,7 @@ docker compose up -d postgres
 until docker exec ssi10-postgres pg_isready -U ssi_user -d restaurant_ssi10 >/dev/null 2>&1; do sleep 2; done
 
 if ! curl -fs http://localhost:5000/api/health >/dev/null 2>&1; then
-  AUTO_MIGRATE=true ASPNETCORE_URLS=http://0.0.0.0:5000 \
+  ASPNETCORE_ENVIRONMENT=Development AUTO_MIGRATE=true ASPNETCORE_URLS=http://0.0.0.0:5000 \
     setsid nohup dotnet run --project backend/src/RestaurantService.Api -c Release --no-launch-profile \
     >"$LOG/api.log" 2>&1 < /dev/null &
 fi
