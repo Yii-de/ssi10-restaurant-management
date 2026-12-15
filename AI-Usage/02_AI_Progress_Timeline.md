@@ -237,3 +237,15 @@
 - **Implementation:** `frontend/src/pages/MenuXmlPage.tsx`, `frontend/src/types/index.ts` (PR #56, commit `e1ead3c`).
 - **Verification:** npx tsc --noEmit và npm run build thành công; chạy API và Vite với PostgreSQL 16 tạm; 56/56 kiểm tra tự động trên Brave headless với ba vai trò, đối chiếu bằng API và SQL; DB tạm đã xóa, DB dev không bị ghi.
 - **Reflection:** Khi DoD đòi chứng minh một tính chất của backend (rollback không ghi dở), nên cho giao diện tự đối chiếu dữ liệu trước và sau thay vì chỉ tin thông báo của API, và phải tính cả trường hợp dữ liệu đã tồn tại từ trước.
+
+---
+
+## Entry AI-022 — test(qa): add xUnit test suite and Postman/Newman API collection (#31) (2026-12-15)
+- **Initial state:** Xây dựng bộ xUnit tests cho BillingCalculator, ReservationRuleValidator, XmlExchange và bộ Postman/Newman E2E API test suite cho Issue #31. (PR #59 by @Yii-de).
+- **AI action:** Antigravity (`PROMPT-022`).
+- **AI output:** Sinh project RestaurantService.Tests với 35 test cases (BillingCalculatorTests, ReservationRuleValidatorTests, XmlExchangeTests), file SSI10_API_Tests.postman_collection.json gồm 58 requests/82 assertions và báo cáo Postman_Newman_Test_Report.md.
+- **Human evaluation:** Kiểm tra target framework phải là net10.0 khớp CI thay vì net11.0 mặc định trên máy local, dùng SQLite in-memory relational connection để test thật BeginTransactionAsync/RollbackAsync của XmlExchangeController, và lọc bỏ hoàn toàn JWT token khỏi báo cáo Newman trước khi commit.
+- **Decision:** **Modified**
+- **Implementation:** `backend/RestaurantService.sln`, `backend/tests/RestaurantService.Tests/BillingCalculatorTests.cs`, `backend/tests/RestaurantService.Tests/ReservationRuleValidatorTests.cs`, `backend/tests/RestaurantService.Tests/RestaurantService.Tests.csproj`, `backend/tests/RestaurantService.Tests/XmlExchangeTests.cs`, `docs/postman/Postman_Newman_Test_Report.md`, `docs/postman/SSI10_API_Tests.postman_collection.json` (PR #59, commit `d2d3b25`).
+- **Verification:** Chạy dotnet build/test Release pass 35/35 tests và chạy npx newman run trên Docker PostgreSQL 16 pass 58/58 requests (82/82 assertions, 0 failed).
+- **Reflection:** Dùng SQLite in-memory cho phép kiểm chứng chính xác hành vi rollback transaction của EF Core trong unit test mà không phụ thuộc PostgreSQL bên ngoài khi chạy CI.
