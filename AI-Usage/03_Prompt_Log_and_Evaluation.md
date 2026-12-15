@@ -121,3 +121,8 @@
 - **Prompt Summary:** Yêu cầu restyle toàn bộ frontend sang Warm Soft UI theo đặc tả (token màu/bóng/bo góc, font Plus Jakarta Sans, header sticky, hamburger, từng màn hình), giữ nguyên API, RBAC, backend và xsd; không thêm tính năng khách hàng hay branding khác.
 - **Output Summary:** Bộ token trong index.css, thư mục components/ui với các primitive, Layout mới, restyle 8 trang, chartColors.ts cho Recharts và các bản sửa nhỏ sau khi test thủ công.
 - **Human Evaluation:** Đã chạy lại các script UI cũ trên DB scratch (Billing 46/46, Menu & XML 56/56, POS 36/36, KDS 29/29), kiểm tra Dashboard bằng script riêng, kiểm tra menu theo từng role, hamburger, không tràn ngang ở 1440/768/390 px và thao tác thủ công trên Chrome. Phát hiện tương phản muted chưa đạt AA nên chỉnh màu, và sửa dialog Reopen ngắt dòng, toast che header. (*Decision: Modified*)
+
+## PROMPT-025 (Phase: Docs — PR #61)
+- **Prompt Summary:** Yêu cầu mở PR thêm URL triển khai vào README sau khi deploy xong và kiểm tra CORS, đăng nhập từ giao diện.
+- **Output Summary:** Cập nhật mục Triển Khai Cloud trong README với bảng URL và ghi chú về gói Render miễn phí.
+- **Human Evaluation:** Đối chiếu từng URL với kết quả kiểm tra thật (health, swagger, login, CORS) và phát hiện commit README trước đó bị mất do được đẩy sau khi PR #60 merge nên phải mở PR mới. (*Decision: Accepted*)

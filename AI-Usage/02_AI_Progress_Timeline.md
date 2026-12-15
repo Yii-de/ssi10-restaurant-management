@@ -273,3 +273,15 @@
 - **Implementation:** `.devcontainer/devcontainer.json`, `.devcontainer/start.sh`, `.gitattributes`, `frontend/index.html`, `frontend/package-lock.json`, `frontend/package.json`, `frontend/src/chartColors.ts`, `frontend/src/components/ConfirmModal.tsx` (+24 files) (PR #58, commit `0164c2a`).
 - **Verification:** npx tsc --noEmit và npm run build đều qua; grep không còn slate/amber hay mã hex ngoài index.css và chartColors.ts; các script regression và kiểm thử thủ công nêu trên.
 - **Reflection:** Với thay đổi chỉ về giao diện, chạy lại bộ test hành vi cũ sau khi cập nhật selector theo class là cách nhanh nhất để chắc chắn không đổi logic.
+
+---
+
+## Entry AI-025 — docs(deploy): thêm URL triển khai thật vào README (#22) (2026-12-15)
+- **Initial state:** Bổ sung URL triển khai thật (frontend, backend, Swagger, health) vào README sau khi deploy lên Vercel và Render. (PR #61 by @trungdatrung).
+- **AI action:** Claude Code (`PROMPT-025`).
+- **AI output:** Cập nhật mục Triển Khai Cloud trong README với bảng URL và ghi chú về gói Render miễn phí.
+- **Human evaluation:** Đối chiếu từng URL với kết quả kiểm tra thật (health, swagger, login, CORS) và phát hiện commit README trước đó bị mất do được đẩy sau khi PR #60 merge nên phải mở PR mới.
+- **Decision:** **Accepted**
+- **Implementation:** `README.md` (PR #61, commit `3a7eeb4`).
+- **Verification:** Gọi trực tiếp /api/health và /swagger trên URL Render, đăng nhập thử trên URL Vercel bằng Chrome; diff chỉ chạm README.md.
+- **Reflection:** Nên kiểm tra trạng thái merge của PR trước khi đẩy thêm commit lên nhánh đã mở PR để tránh mất thay đổi.
