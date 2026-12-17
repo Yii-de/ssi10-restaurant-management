@@ -1,128 +1,128 @@
 # Prompt Log & Output Evaluation
 
-> Ghi chép đầy đủ các Prompt trọng tâm theo từng giai đoạn phát triển (Analysis, Database, Backend API, XML/XSD, Frontend, Reports, Testing, Deployment).
+> Comprehensive record of key prompts across all development phases (Analysis, Database, Backend API, XML/XSD, Frontend, Reports, Testing, Deployment).
 
 ## PROMPT-001 (Phase: Requirements Analysis & Work Breakdown)
-- **Prompt Summary:** Yêu cầu phân tích kỹ đề tài *SSI-10 Restaurant Ordering and Service Management System* dựa trên file yêu cầu môn học, chỉ ra các điểm còn chung chung và lập kế hoạch chia việc 7 ngày cho nhóm 4 người (2 BE, 2 FE).
-- **Output Summary:** Phân tách rõ khung kỹ thuật bắt buộc (10 điểm rubric) và 6 vùng xám nghiệp vụ của SSI-10; thiết kế kiến trúc 3 tầng (React SPA + ASP.NET Core Web API + PostgreSQL) và chia backlog chi tiết từng ngày.
-- **Human Evaluation:** Hợp lý, sát thực tế 1 tuần; nhóm chủ động chốt các phương án tối giản rủi ro (polling 8s cho màn Bếp thay vì WebSocket phức tạp khi deploy free cloud).
+- **Prompt Summary:** Analyze the *SSI-10 Restaurant Ordering and Service Management System* topic based on the course requirements document, identify ambiguities, and create a 7-day work breakdown for a 4-person team (2 BE, 2 FE).
+- **Output Summary:** Separated mandatory technical rubric items (10-point scale) from 6 ambiguous business areas in SSI-10; designed a 3-tier architecture (React SPA + ASP.NET Core Web API + PostgreSQL) and a detailed day-by-day backlog.
+- **Human Evaluation:** Practical and realistic for a 1-week timeline; the team proactively chose low-risk options (8s polling for KDS instead of complex WebSockets on free cloud hosting).
 
 ## PROMPT-002 (Phase: Table & Reservation Time Rules)
-- **Prompt Summary:** Thiết kế logic kiểm tra trùng lịch đặt bàn 120 phút và quy tắc chặn mở bàn walk-in trước giờ khách đặt 90 phút.
-- **Output Summary:** Sinh lớp `ReservationRuleValidator` và `ReservationsController.CreateReservation`.
-- **Human Evaluation:** Đã kiểm tra kỹ điều kiện biên `[Start, End)` và kiểm tra sức chứa bàn `PartySize <= Table.Capacity`.
+- **Prompt Summary:** Design the 120-minute reservation conflict check and the 90-minute walk-in open-table block before upcoming reservations.
+- **Output Summary:** Generated `ReservationRuleValidator` and `ReservationsController.CreateReservation`.
+- **Human Evaluation:** Thoroughly verified `[Start, End)` boundary conditions and table capacity validation `PartySize <= Table.Capacity`.
 
 ## PROMPT-003 (Phase: Billing Formula & XSD Atomic Import)
-- **Prompt Summary:** Viết schema XSD kiểm tra hóa đơn (`identifiers, quantities, prices, discounts, charges, tax, totals`) và API Import/Export XML không cho phép cập nhật DB một phần khi lỗi.
-- **Output Summary:** Sinh `BillBatchExchange.xsd`, `XmlExchangeService.cs`, `BillingCalculator.cs`, và `XmlExchangeController.cs`.
-- **Human Evaluation:** Đã kiểm tra tay từng con số trên `sample_valid_bills.xml` và xác nhận cơ chế `BeginTransactionAsync` + `RollbackAsync` khi hóa đơn thứ 2 trong lô bị sai lệch tổng tiền.
+- **Prompt Summary:** Write an XSD schema validating bills (`identifiers, quantities, prices, discounts, charges, tax, totals`) and an XML Import/Export API that forbids partial DB updates on failure.
+- **Output Summary:** Generated `BillBatchExchange.xsd`, `XmlExchangeService.cs`, `BillingCalculator.cs`, and `XmlExchangeController.cs`.
+- **Human Evaluation:** Manually verified every figure on `sample_valid_bills.xml` and confirmed `BeginTransactionAsync` + `RollbackAsync` when the second bill in a batch has a mismatched total.
 
 ## PROMPT-004 (Phase: Frontend — PR #34)
-- **Prompt Summary:** Yêu cầu khảo sát repo theo CONTRIBUTING, chọn issue ready phù hợp, lập kế hoạch rồi triển khai #24 và dùng subagent review code.
-- **Output Summary:** Code cho routeAccess, RoleRoute, ForbiddenPage, interceptor 401, getApiErrorMessage, Toast, ConfirmModal, LoadingSpinner, formatVnd; một subagent reviewer đọc diff và đưa ra 4 góp ý nhỏ.
-- **Human Evaluation:** Đã đối chiếu ma trận role mới với bản cũ trong Layout, kiểm thử trên trình duyệt (403, 401 thường, 401 của login, trích message lỗi). Reviewer chỉ ra thiếu focus cho modal, aria-live thừa trong Toast, chuỗi key lặp trong AuthContext và LoginPage chưa dùng helper lỗi; đã sửa cả 4. Phát hiện thêm trường hợp 401 của login không được redirect. (*Decision: Modified*)
+- **Prompt Summary:** Inspect repo per CONTRIBUTING, claim an appropriate ready issue, plan and implement #24, and run a code-review subagent.
+- **Output Summary:** Code for routeAccess, RoleRoute, ForbiddenPage, 401 interceptor, getApiErrorMessage, Toast, ConfirmModal, LoadingSpinner, formatVnd; a reviewer subagent inspected the diff and gave 4 minor suggestions.
+- **Human Evaluation:** Cross-checked new role matrix against old Layout matrix; tested in browser (403, standard 401, login 401, error message extraction). Reviewer flagged missing modal focus, redundant aria-live in Toast, duplicate key string in AuthContext, and LoginPage not using error helper; fixed all 4. Also caught that login 401 must not trigger redirect. (*Decision: Modified*)
 
 ## PROMPT-005 (Phase: Database — PR #35)
-- **Prompt Summary:** Yêu cầu nhận issue 14, phân tích code, sinh migration, đổi sang MigrateAsync, kiểm thử trên PostgreSQL local và mở PR theo quy trình CONTRIBUTING.
-- **Output Summary:** Lệnh dotnet ef sinh migration và snapshot, thay đổi một dòng trong Program.cs, ghi chú hướng dẫn trong README và CONTRIBUTING, các lệnh kiểm tra schema trong PostgreSQL.
-- **Human Evaluation:** Đối chiếu 15 bảng, 14 khóa ngoại và các index với model; chạy trên DB trống và chạy lại lần hai; kiểm tra has-pending-model-changes. Tái hiện lỗi 42P07 trên DB cũ tạo bằng EnsureCreated và ghi vào tài liệu. Một lần mô phỏng DB cũ ban đầu sai do thao tác dọn DB bị chồng lệnh, đã phát hiện qua log và làm lại đúng. (*Decision: Accepted*)
+- **Prompt Summary:** Claim issue 14, analyze code, generate migration, switch to MigrateAsync, test on local PostgreSQL, and open PR per CONTRIBUTING workflow.
+- **Output Summary:** dotnet ef command generating migration and snapshot, one-line change in Program.cs, guidance notes in README and CONTRIBUTING, and PostgreSQL schema verification queries.
+- **Human Evaluation:** Verified 15 tables, 14 foreign keys, and indexes against model; ran on empty DB and re-ran second time; checked has-pending-model-changes. Reproduced 42P07 error on legacy DB created with EnsureCreated and documented it. One initial legacy-DB simulation failed due to overlapping DB cleanup commands, caught via logs and re-run cleanly. (*Decision: Accepted*)
 
 ## PROMPT-006 (Phase: DevOps & Tooling — PR #38)
-- **Prompt Summary:** Phân tích nguyên nhân xung đột giữa PR 36 và PR 37 khi merge song song, đề xuất cải tiến CI workflow ai-usage-sync và tạo bộ AI skill hỗ trợ review PR theo chuẩn SSI-10.
-- **Output Summary:** Bản cập nhật ai-usage-sync.yml có concurrency và nhánh tích lũy docs/ai-usage-sync, chuẩn hóa MERGE_DATE trong ai-usage-sync.mjs, cùng file .agents/skills/ssi10-pr-review/SKILL.md và AGENTS.md.
-- **Human Evaluation:** Đối chiếu trực tiếp với cấu hình Ruleset Protect main (SSI-10), kiểm tra lại công thức thuế VAT trên (TaxableBase + ServiceCharge) trong BillingCalculator.cs và khung giờ nửa mở trong ReservationRuleValidator.cs, bổ sung thêm git rebase --abort để tránh kẹt trạng thái rebase khi fallback. (*Decision: Modified*)
+- **Prompt Summary:** Analyze the conflict between PR 36 and PR 37 during parallel merges, propose improvements to the ai-usage-sync CI workflow, and create an SSI-10 PR review AI skill.
+- **Output Summary:** Updated ai-usage-sync.yml with concurrency and cumulative docs/ai-usage-sync branch, normalized MERGE_DATE in ai-usage-sync.mjs, plus .agents/skills/ssi10-pr-review/SKILL.md and AGENTS.md.
+- **Human Evaluation:** Cross-checked directly against Protect main (SSI-10) Ruleset, re-verified VAT formula on (TaxableBase + ServiceCharge) in BillingCalculator.cs and half-open intervals in ReservationRuleValidator.cs, and added git rebase --abort to prevent stuck rebase state on fallback. (*Decision: Modified*)
 
 ## PROMPT-007 (Phase: DevOps & Tooling — PR #41)
-- **Prompt Summary:** Yêu cầu làm cho Claude Code cũng nhận được AGENTS.md và skill review PR như Antigravity.
-- **Output Summary:** File CLAUDE.md import AGENTS.md, wrapper .claude/skills/ssi10-pr-review/SKILL.md trỏ về skill gốc, và ghi chú trong AGENTS.md.
-- **Human Evaluation:** Chọn cách import và wrapper thay vì sao chép nội dung để tránh hai bản quy tắc lệch nhau theo thời gian. (*Decision: Accepted*)
+- **Prompt Summary:** Enable Claude Code to receive AGENTS.md and the PR review skill just like Antigravity.
+- **Output Summary:** CLAUDE.md importing AGENTS.md, wrapper .claude/skills/ssi10-pr-review/SKILL.md pointing to canonical skill, and notes in AGENTS.md.
+- **Human Evaluation:** Chose import and wrapper approach instead of duplicating content so the two rule sets never drift over time. (*Decision: Accepted*)
 
 ## PROMPT-008 (Phase: Database — PR #46)
-- **Prompt Summary:** Yêu cầu đọc controller và công thức hóa đơn, thiết kế cơ cấu dữ liệu, viết seeder idempotent dùng BillingCalculator, rồi kiểm chứng bằng DB tạm, API và SQL.
-- **Output Summary:** Phương thức SeedHistoricalDataAsync cùng các hàm hỗ trợ trong DbSeeder.cs, các truy vấn SQL kiểm tra thời gian, công thức hóa đơn, trùng mã và đối chiếu KPI.
-- **Human Evaluation:** Đối chiếu API với SQL cho dashboard và drilldown, tính tay 3 hóa đơn, kiểm tra bằng SQL độc lập 40 hóa đơn, thứ tự thời gian, trùng mã, chồng lấn đặt bàn, chạy lại lần hai không thêm bản ghi. Một lệnh kiểm tra drilldown theo món ban đầu bị lỗi dấu nháy PowerShell làm dishId rỗng nên bị loại, đã chạy lại đúng. Ghi lại các phát hiện về múi giờ, cửa sổ 30 ngày và hiệu lực discount. (*Decision: Modified*)
+- **Prompt Summary:** Read controllers and billing formula, design dataset structure, write an idempotent seeder using BillingCalculator, and verify with temporary DB, API, and SQL.
+- **Output Summary:** SeedHistoricalDataAsync method with helpers in DbSeeder.cs, plus SQL queries checking timestamps, billing formula, code uniqueness, and KPI reconciliation.
+- **Human Evaluation:** Cross-checked API against SQL for dashboard and drilldown, manually calculated 3 bills, independently verified via SQL across 40 bills for timestamps, code uniqueness, reservation overlaps, and idempotency on second run. One initial item drilldown check failed due to PowerShell quoting leaving dishId empty and was discarded and re-run cleanly. Documented findings on timezone, 30-day window, and discount validity. (*Decision: Modified*)
 
 ## PROMPT-009 (Phase: DevOps & Tooling — PR #43)
-- **Prompt Summary:** Yêu cầu rà soát và hoàn thiện skill trong .claude/skills dựa trên .agents/skills để chạy chuẩn trên Claude Code mà không nhân bản logic nghiệp vụ SSI-10.
-- **Output Summary:** Bản nâng cấp adapter .claude/skills/ssi10-pr-review/SKILL.md (allowed-tools word-boundary, argument-hint, $ARGUMENTS, Bash heredoc rules) và bổ sung lệnh Bash song song vào .agents/skills/ssi10-pr-review/SKILL.md.
-- **Human Evaluation:** Kiểm tra thực tế cơ chế chạy Git Bash trên Windows của công cụ Bash trong Claude Code để tránh lỗi cú pháp PowerShell here-string, đồng thời giới hạn allowed-tools chỉ ở nhóm lệnh đọc để đảm bảo an toàn trước khi approve hoặc merge. (*Decision: Accepted*)
+- **Prompt Summary:** Review and finalize the skill in .claude/skills based on .agents/skills so it runs cleanly on Claude Code without duplicating SSI-10 business logic.
+- **Output Summary:** Upgraded adapter .claude/skills/ssi10-pr-review/SKILL.md (allowed-tools word-boundary, argument-hint, $ARGUMENTS, Bash heredoc rules) and added parallel Bash commands to .agents/skills/ssi10-pr-review/SKILL.md.
+- **Human Evaluation:** Verified actual Git Bash execution on Windows for Claude Code's Bash tool to avoid PowerShell here-string syntax errors, and restricted allowed-tools to read-only commands before approve or merge. (*Decision: Accepted*)
 
 ## PROMPT-010 (Phase: Backend API — PR #44)
-- **Prompt Summary:** Yêu cầu hoàn thành Issue #15 gồm tạo GlobalExceptionMiddleware trả { statusCode, message, detail, traceId } không lộ stack trace ở Production, bổ sung AddSecurityRequirement cho Swagger JWT và kiểm thử với vai trò Cashier và RestaurantManager.
-- **Output Summary:** File GlobalExceptionMiddleware.cs xử lý exception + empty status codes (401/403/404), cấu hình InvalidModelStateResponseFactory và OpenApiSecuritySchemeReference trong Program.cs.
-- **Human Evaluation:** Khi chạy kiểm thử thực tế ở chế độ Production không bật DB, phát hiện bản nháp đầu tiên ánh xạ InvalidOperationException sang 409 khiến lỗi kết nối EF Core/Npgsql bị trả nhầm 409 thay vì 500; đã chỉnh lại để chỉ ánh xạ DbUpdateConcurrencyException và PostgresException nhóm 23xxx sang 409, còn lỗi kết nối/hệ thống trả đúng 500 với detail=null. (*Decision: Modified*)
+- **Prompt Summary:** Complete Issue #15 including GlobalExceptionMiddleware returning { statusCode, message, detail, traceId } without leaking stack traces in Production, adding AddSecurityRequirement for Swagger JWT, and testing with Cashier and RestaurantManager roles.
+- **Output Summary:** GlobalExceptionMiddleware.cs handling exceptions + empty status codes (401/403/404), InvalidModelStateResponseFactory config, and OpenApiSecuritySchemeReference in Program.cs.
+- **Human Evaluation:** During live Production-mode testing without DB running, found initial draft mapped InvalidOperationException to 409, causing EF Core/Npgsql connection failures to return 409 instead of 500; updated to map only DbUpdateConcurrencyException and PostgresException class 23xxx to 409, while connection/system errors return 500 with detail=null. (*Decision: Modified*)
 
 ## PROMPT-011 (Phase: Backend API — PR #45)
-- **Prompt Summary:** Yêu cầu nhận và hoàn thành Issue #17 theo đúng đặc tả SSI-10 gồm CRUD khu vực/bàn ăn (kiểm tra trùng Code 409, RBAC Manager/Admin), lọc & phân trang đặt bàn, và các endpoint check-in/cancel/no-show có ghi StatusHistory.
-- **Output Summary:** Các record DTO mới trong ApiDtos.cs (PagedResultDto, SaveDiningAreaRequest, SaveRestaurantTableRequest, UpdateTableStatusRequest, UpdateReservationRequest, ReservationActionRequest) và toàn bộ endpoint trong TablesController.cs cùng ReservationsController.cs.
-- **Human Evaluation:** Rà soát phát hiện 2 lỗi tiềm ẩn trước khi commit: (1) truy vấn ngày và StartTime kiểu Unspecified gửi vào cột timestamp with time zone của Npgsql 10 sẽ ném ArgumentException nên đã bổ sung NormalizeUtc; (2) gọi thủ công table.Reservations.Add sau db.Reservations.Add trên List<Reservation> gây nhân đôi phần tử do EF Core relationship fixup nên đã bỏ thao tác thêm trùng và dùng ChangeTracker.DetectChanges(). (*Decision: Modified*)
+- **Prompt Summary:** Claim and complete Issue #17 per SSI-10 spec including area/table CRUD (409 duplicate Code check, Manager/Admin RBAC), reservation filtering & pagination, and check-in/cancel/no-show endpoints recording StatusHistory.
+- **Output Summary:** New DTO records in ApiDtos.cs (PagedResultDto, SaveDiningAreaRequest, SaveRestaurantTableRequest, UpdateTableStatusRequest, UpdateReservationRequest, ReservationActionRequest) and all endpoints in TablesController.cs and ReservationsController.cs.
+- **Human Evaluation:** Review caught 2 latent bugs before commit: (1) querying dates and Unspecified StartTime against Npgsql 10 timestamp with time zone throws ArgumentException, so added NormalizeUtc; (2) manually calling table.Reservations.Add after db.Reservations.Add on List<Reservation> duplicates items via EF Core relationship fixup, so removed duplicate add and used ChangeTracker.DetectChanges(). (*Decision: Modified*)
 
 ## PROMPT-012 (Phase: Backend API — PR #47)
-- **Prompt Summary:** Triển khai và kiểm tra API quản lý danh mục, món ăn, phân trang, sắp xếp, lịch sử giá và xác thực Bearer trên Swagger.
-- **Output Summary:** Bổ sung endpoint CRUD và cập nhật availability theo role; thêm phân trang, sắp xếp, lịch sử giá; sửa Swagger Bearer security và lỗi lưu giá khi cập nhật món.
-- **Human Evaluation:** Đã rà soát thay đổi, build Release và kiểm tra Swagger. Kiểm thử local xác nhận giá cũ được đóng hiệu lực, giá mới được lưu và cập nhật CurrentPrice. Kiểm tra API role qua Swagger theo xác nhận của người dùng. (*Decision: Modified*)
+- **Prompt Summary:** Implement and test APIs for category management, menu items, pagination, sorting, price history, and Bearer auth in Swagger.
+- **Output Summary:** Added role-restricted CRUD and availability endpoints; added pagination, sorting, and price history; fixed Swagger Bearer security and price persistence on dish update.
+- **Human Evaluation:** Reviewed changes, built Release, and checked Swagger. Local testing confirmed old prices are closed out and new prices are persisted and reflected in CurrentPrice. Verified role-based APIs via Swagger per user confirmation. (*Decision: Modified*)
 
 ## PROMPT-013 (Phase: Backend API — PR #49)
-- **Prompt Summary:** Dùng chung bộ lọc khu vực/danh mục cho báo cáo dashboard và drilldown; thêm endpoint export các định dạng.
-- **Output Summary:** Bổ sung query lọc paid order lines và endpoint export báo cáo CSV, JSON, XML.
-- **Human Evaluation:** Rà soát diff, build Release và gọi API local để kiểm tra status, content type, content disposition, định dạng JSON/XML. DB local không có bill đã thanh toán trong khoảng ngày kiểm thử nên chưa đối chiếu dữ liệu có dòng. (*Decision: Modified*)
+- **Prompt Summary:** Share area/category filters across dashboard and drilldown reports; add multi-format export endpoint.
+- **Output Summary:** Added filtered paid order lines query and CSV, JSON, XML report export endpoint.
+- **Human Evaluation:** Reviewed diff, built Release, and called local API to check status, content type, content disposition, and JSON/XML format. Local DB had no paid bills in the tested date range, so line-level data was not yet reconciled. (*Decision: Modified*)
 
 ## PROMPT-014 (Phase: Backend API / Testing / PR review preparation — PR #50)
-- **Prompt Summary:** Chia công việc theo endpoint, kiểm chứng luồng thu tiền và reopen, tái hiện và sửa P1 kiểm tra mã khi refresh cùng P2 độ chính xác lọc ngày, rồi rà lại Definition of Done trên HEAD.
-- **Output Summary:** Codex tạo endpoint và DTO, bổ sung kiểm tra điều kiện mã, sửa refresh để gỡ mã mất điều kiện và tính lại tổng, bảo toàn biên ngày khi truy vấn PostgreSQL, chạy kiểm thử và cập nhật bản nháp PR.
-- **Human Evaluation:** Chủ nhánh xác nhận claim Issue #20 và chỉ định phạm vi công việc. Kết quả build, HTTP, SQL và kiểm tra diff trong bản nháp do agent thực hiện. Chưa ghi nhận kiểm thử thủ công hoặc phê duyệt kỹ thuật độc lập từ người. (*Decision: Modified*)
+- **Prompt Summary:** Split work by endpoint, verify payment and reopen flows, reproduce and fix P1 discount check on refresh plus P2 date filter precision, and re-verify Definition of Done on HEAD.
+- **Output Summary:** Codex created endpoints and DTOs, added discount eligibility checks, fixed refresh to remove ineligible discounts and recalculate totals, preserved date boundaries in PostgreSQL queries, ran tests, and updated PR draft.
+- **Human Evaluation:** Branch owner confirmed claiming Issue #20 and defined scope. Build, HTTP, SQL, and diff checks in the draft were executed by the agent. Manual testing or independent human technical approval was not yet recorded. (*Decision: Modified*)
 
 ## PROMPT-015 (Phase: Backend API — PR #48)
-- **Prompt Summary:** Yêu cầu nhận và triển khai Issue #19 gồm GET /api/orders lọc theo status/tableId, PATCH/DELETE dòng món Draft, vá OpenTable kiểm tra ReservationId + chuyển CheckedIn, vá SendToKitchen kiểm tra Order.Status == Open, và tạo GET /api/status-history.
-- **Output Summary:** Các record UpdateOrderLineRequest và StatusHistoryDto trong ApiDtos.cs, bản nâng cấp đầy đủ OrdersController.cs, và file mới StatusHistoryController.cs có LEFT JOIN Users kèm tùy chọn includeRelated cho Order.
-- **Human Evaluation:** Đối chiếu chặt chẽ với BillsController.cs (Issue #20 đang làm song song) để giữ phạm vi sửa đúng 3 file không gây xung đột nhánh; kiểm tra thêm các biên nghiệp vụ trên OpenTable (Reservation gán nhầm bàn khác trả 400, Reservation đã hủy hoặc đã gắn Order khác trả 409, bàn Inactive trả 409) và bổ sung ChangedByUserId còn thiếu ở SendToKitchen. (*Decision: Modified*)
+- **Prompt Summary:** Claim and implement Issue #19 including GET /api/orders filtered by status/tableId, PATCH/DELETE Draft lines, patching OpenTable to validate ReservationId + set CheckedIn, patching SendToKitchen to check Order.Status == Open, and creating GET /api/status-history.
+- **Output Summary:** UpdateOrderLineRequest and StatusHistoryDto records in ApiDtos.cs, full upgrade of OrdersController.cs, and new StatusHistoryController.cs with LEFT JOIN Users and includeRelated option for Order.
+- **Human Evaluation:** Carefully aligned with BillsController.cs (Issue #20 in parallel) to keep edits strictly within 3 files without branch conflicts; added business edge checks on OpenTable (400 if Reservation belongs to another table, 409 if cancelled or linked to another Order, 409 if table Inactive) and populated missing ChangedByUserId in SendToKitchen. (*Decision: Modified*)
 
 ## PROMPT-016 (Phase: Frontend / Testing — PR #51)
-- **Prompt Summary:** Triển khai màn hình bàn và đặt chỗ, bao gồm form đặt 120 phút, danh sách và thao tác đặt chỗ, walk-in, phân quyền UI và kiểu TypeScript dùng chung.
-- **Output Summary:** Hỗ trợ triển khai TablesReservationsPage, các kiểu TypeScript liên quan, và xác minh các luồng đặt chỗ, xung đột và walk-in.
-- **Human Evaluation:** Đã đối chiếu API contract và role, chạy build, kiểm tra API thực tế và hoàn tất kiểm tra giao diện trên trình duyệt. (*Decision: Modified*)
+- **Prompt Summary:** Implement tables and reservations screen, including 120-minute booking form, reservation list and actions, walk-in flow, UI RBAC, and shared TypeScript types.
+- **Output Summary:** Assisted with implementing TablesReservationsPage, related TypeScript types, and verifying reservation, conflict, and walk-in flows.
+- **Human Evaluation:** Verified API contracts and roles, ran build, tested against live API, and completed browser UI verification. (*Decision: Modified*)
 
 ## PROMPT-017 (Phase: Frontend — PR #52)
-- **Prompt Summary:** Yêu cầu đọc ReportsController và các kiểu dữ liệu, viết trang React dùng apiClient, Recharts và các component dùng chung có sẵn, rồi kiểm chứng trên trình duyệt thật với dữ liệu seed.
-- **Output Summary:** DashboardReportsPage.tsx (bộ lọc, KPI, BarChart, PieChart, bảng món, DrilldownModal, xuất 3 định dạng) và các kiểu dữ liệu mới trong types/index.ts.
-- **Human Evaluation:** Đối chiếu từng số liệu hiển thị với SQL và với API (KPI, tổng theo danh mục và món, drilldown cả 8 món, lọc khu vực và danh mục, khoảng ngày sai và rỗng, 3 định dạng xuất). Phát hiện backend gom giờ cao điểm theo UTC nên bù ở frontend, và bộ lọc danh mục không áp dụng cho KPI nên ghi chú trên giao diện. Lần chạy kiểm thử đầu lỗi do script kiểm tra của tôi trả về phần tử DOM, đã sửa và chạy lại. Ảnh chụp lúc biểu đồ còn đang chuyển động bị nhầm là lỗi hiển thị, đã đo lại sau khi hiệu ứng kết thúc. (*Decision: Modified*)
+- **Prompt Summary:** Read ReportsController and types, build React page using apiClient, Recharts, and existing shared components, then verify in real browser against seeded data.
+- **Output Summary:** DashboardReportsPage.tsx (filters, KPIs, BarChart, PieChart, dish table, DrilldownModal, 3 export formats) and new types in types/index.ts.
+- **Human Evaluation:** Cross-checked every displayed metric against SQL and API (KPIs, category and dish totals, drilldown across all 8 dishes, area and category filters, invalid and empty date ranges, 3 export formats). Found backend aggregates peak hours in UTC so compensated on frontend, and noted on UI that category filter does not apply to KPIs. Initial test run failed because my test script returned DOM elements; fixed and re-ran. Screenshot during chart animation was mistaken for rendering bug; re-measured after animation completed. (*Decision: Modified*)
 
 ## PROMPT-018 (Phase: Frontend — PR #53)
-- **Prompt Summary:** Yêu cầu đọc OrdersController, BillsController và các kiểu dữ liệu, viết trang React dùng apiClient và các component dùng chung có sẵn, rồi kiểm chứng trên trình duyệt thật với API và PostgreSQL tạm.
-- **Output Summary:** OrderPosPage.tsx (chọn bàn, thực đơn có tìm kiếm và lọc, giỏ Draft với số lượng và ghi chú, nhóm đã gửi bếp, Send to Kitchen, Request Bill có xác nhận) và các kiểu dữ liệu mới trong types/index.ts.
-- **Human Evaluation:** Đọc logic backend và phát hiện hóa đơn tính cả dòng Draft nên chặn Request Bill khi còn Draft; phát hiện Cashier vào được màn hình nhưng API chặn sửa món nên làm chế độ chỉ xem. Kiểm tra 36 tình huống trên trình duyệt, đối chiếu trạng thái thật qua API sau mỗi thao tác. Lần chạy đầu có 8 kiểm tra trượt do script của tôi (trang headless không có focus nên blur không phát onBlur, và innerText bị viết hoa theo CSS), đã chẩn đoán bằng một phép thử riêng rồi sửa script và chạy lại toàn bộ trên DB tạm mới thay vì sửa trang. (*Decision: Modified*)
+- **Prompt Summary:** Read OrdersController, BillsController, and types, build React page using apiClient and existing shared components, then verify in real browser against API and temporary PostgreSQL.
+- **Output Summary:** OrderPosPage.tsx (table selector, searchable/filterable menu, Draft cart with quantity and notes, sent-to-kitchen groups, Send to Kitchen, Request Bill with confirmation) and new types in types/index.ts.
+- **Human Evaluation:** Read backend logic and found billing includes Draft lines, so blocked Request Bill while Draft lines remain; found Cashier can open screen but API blocks line edits, so added read-only mode. Tested 36 browser scenarios, verifying actual state via API after each action. First run had 8 failures due to my script (headless page lacked focus so blur did not fire onBlur, and innerText was uppercased by CSS); diagnosed with an isolated test, fixed script, and re-ran all checks on a fresh temporary DB instead of modifying the page. (*Decision: Modified*)
 
 ## PROMPT-019 (Phase: Frontend — PR #54)
-- **Prompt Summary:** Yêu cầu đọc KitchenTicketsController và máy trạng thái, viết trang React dùng apiClient và các component dùng chung có sẵn, rồi kiểm chứng trên trình duyệt thật với API và PostgreSQL tạm.
-- **Output Summary:** KitchenKdsPage.tsx (polling 8 giây, bảng 3 cột, tab lịch sử, đồng hồ phút, nút theo Role, hộp thoại hủy bắt buộc lý do) và các kiểu dữ liệu Kds mới trong types/index.ts.
-- **Human Evaluation:** Đối chiếu máy trạng thái và phân quyền của backend với mô tả issue, phát hiện backend rộng hơn issue nên giao diện chọn chặt hơn. Kiểm tra 29 tình huống trên trình duyệt gồm polling tự hiện phiếu mới, thao tác trên dữ liệu đã cũ (409), mất mạng, hủy phiếu với lý do và đối chiếu StatusHistory qua API cho từng thao tác. Phát hiện mã phiếu bếp trùng ở backend khi kiểm thử. Lần chạy đầu lỗi do script kiểm tra của tôi (hàm chờ không bỏ qua lỗi khi phần tử chưa render), đã sửa script và chạy lại toàn bộ trên DB tạm mới thay vì sửa trang. (*Decision: Modified*)
+- **Prompt Summary:** Read KitchenTicketsController and state machine, build React page using apiClient and existing shared components, then verify in real browser against API and temporary PostgreSQL.
+- **Output Summary:** KitchenKdsPage.tsx (8-second polling, 3-column board, history tab, minute timer, role-based buttons, cancellation dialog requiring reason) and new KDS types in types/index.ts.
+- **Human Evaluation:** Compared backend state machine and permissions against issue spec; found backend is more permissive than issue, so enforced stricter UI rules. Tested 29 browser scenarios including polling for new tickets, stale-data actions (409), network loss, cancellation with reason, and verifying StatusHistory via API per action. Discovered duplicate kitchen ticket codes in backend during testing. Initial run failed due to my test script (wait helper did not ignore errors before element rendered); fixed script and re-ran on fresh temporary DB instead of modifying page. (*Decision: Modified*)
 
 ## PROMPT-020 (Phase: Frontend — PR #55)
-- **Prompt Summary:** Yêu cầu đọc BillsController, DiscountsController, BillingCalculator và mẫu BILL-XML-0001, viết trang React dùng apiClient và các component dùng chung có sẵn, rồi kiểm chứng trên trình duyệt thật với API và PostgreSQL tạm.
-- **Output Summary:** BillingPage.tsx (danh sách bàn chưa có hóa đơn, danh sách hóa đơn có lọc, chi tiết và bảng tách số tiền, giảm giá, thanh toán, khóa khi Paid, hộp thoại Reopen có lý do, thông báo 403) và các kiểu dữ liệu Bill mới trong types/index.ts.
-- **Human Evaluation:** Đối chiếu phân quyền và hành vi của backend với mô tả issue; phát hiện Reopen không mở lại order và bàn, 403 không có body, nên quyết định không có nút tính lại cho hóa đơn Reopened và tự tạo thông báo 403. Kiểm tra 46 tình huống trên trình duyệt gồm tái hiện đúng BILL-XML-0001 (474.579,00), kiểm tra số tiền nhận, khóa khi Paid, Reopen theo Role, giả lập 403, và đối chiếu trạng thái bàn, order, StatusHistory bằng SQL. Các lần chạy đầu lỗi do script kiểm tra của tôi (chờ nhầm phần tử cũ, truy vấn nhầm bản ghi seed, thời gian chờ ngắn), đã sửa script và chạy lại toàn bộ thay vì sửa trang. Sau lần chạy cuối chỉ sửa một chi tiết hiển thị và chưa chạy lại bộ kiểm tra. (*Decision: Modified*)
+- **Prompt Summary:** Read BillsController, DiscountsController, BillingCalculator, and BILL-XML-0001 sample, build React page using apiClient and existing shared components, then verify in real browser against API and temporary PostgreSQL.
+- **Output Summary:** BillingPage.tsx (unbilled tables list, filterable bill list, detail and amount breakdown table, discounts, payment, Paid lock, Reopen dialog with reason, 403 message) and new Bill types in types/index.ts.
+- **Human Evaluation:** Compared backend permissions and behavior against issue spec; found Reopen does not reopen order and table, and 403 has no body, so omitted recalculate button for Reopened bills and generated custom 403 message. Tested 46 browser scenarios including exact BILL-XML-0001 reproduction (474,579.00), tendered amount check, Paid lock, Role-based Reopen, simulated 403, and SQL verification of table, order, and StatusHistory states. Early runs failed due to my test script (stale element waits, wrong seeded record query, short timeouts); fixed script and re-ran all checks instead of modifying page. After final run only tweaked a display detail without re-running suite. (*Decision: Modified*)
 
 ## PROMPT-021 (Phase: Frontend — PR #56)
-- **Prompt Summary:** Yêu cầu đọc MenuController, XmlExchangeController, XmlExchangeService, XSD và ba file XML mẫu, viết trang React dùng apiClient và các component dùng chung có sẵn, rồi kiểm chứng trên trình duyệt thật với API và PostgreSQL tạm.
-- **Output Summary:** MenuXmlPage.tsx (tab Menu với bộ lọc, sắp xếp, phân trang, hộp thoại thêm/sửa/đổi giá, công tắc hết món; tab XML với export, upload, bảng lỗi Line/Column/Severity/Message, bảng đối chiếu DB trước và sau import) và các kiểu dữ liệu mới trong types/index.ts.
-- **Human Evaluation:** Đối chiếu phân quyền và hành vi backend với mô tả issue; phát hiện API không có bộ lọc món hết, header Content-Disposition không đọc được khi khác origin, axios biến FormData thành JSON nếu không ghi đè Content-Type, nên chọn giải pháp tương ứng. Tự thêm bảng database check trước và sau import để chứng minh 0 partial update đúng DoD. Kiểm tra 56 tình huống trên trình duyệt gồm ba file XML mẫu, import lặp, XML hỏng, khứ hồi export sang import, đổi giá giữ nguyên dòng order cũ, và phân quyền ba vai trò. Các lần chạy đầu lỗi do script kiểm tra của tôi (bàn không tồn tại, kỳ vọng tổng tiền sai, thời gian chờ ngắn), đã sửa script và chạy lại toàn bộ thay vì sửa trang. (*Decision: Modified*)
+- **Prompt Summary:** Read MenuController, XmlExchangeController, XmlExchangeService, XSD, and three XML sample files, build React page using apiClient and existing shared components, then verify in real browser against API and temporary PostgreSQL.
+- **Output Summary:** MenuXmlPage.tsx (Menu tab with filters, sorting, pagination, add/edit/price-change dialog, availability toggle; XML tab with export, upload, Line/Column/Severity/Message error table, pre/post-import DB comparison table) and new types in types/index.ts.
+- **Human Evaluation:** Compared backend permissions and behavior against issue spec; found API lacks unavailable-item filter, Content-Disposition header is unreadable cross-origin, and axios serializes FormData as JSON unless Content-Type is overridden, so applied appropriate workarounds. Added pre/post-import database check table to prove 0 partial updates per DoD. Tested 56 browser scenarios including 3 sample XML files, duplicate imports, malformed XML, export-to-import roundtrip, price change preserving old order lines, and 3-role RBAC. Early runs failed due to my test script (non-existent table, wrong expected total, short timeouts); fixed script and re-ran all checks instead of modifying page. (*Decision: Modified*)
 
 ## PROMPT-022 (Phase: Testing — PR #59)
-- **Prompt Summary:** Yêu cầu đọc codebase Backend/XML hiện có để viết unit test xUnit (.NET 10) kiểm chứng công thức hóa đơn BILL-XML-0001, 5 ca biên thời gian đặt bàn 120p + walk-in 90p, XSD validation + rollback 3 mẫu XML, và xuất Postman Collection kèm báo cáo chạy Newman thực tế.
-- **Output Summary:** Sinh project RestaurantService.Tests với 35 test cases (BillingCalculatorTests, ReservationRuleValidatorTests, XmlExchangeTests), file SSI10_API_Tests.postman_collection.json gồm 58 requests/82 assertions và báo cáo Postman_Newman_Test_Report.md.
-- **Human Evaluation:** Kiểm tra target framework phải là net10.0 khớp CI thay vì net11.0 mặc định trên máy local, dùng SQLite in-memory relational connection để test thật BeginTransactionAsync/RollbackAsync của XmlExchangeController, và lọc bỏ hoàn toàn JWT token khỏi báo cáo Newman trước khi commit. (*Decision: Modified*)
+- **Prompt Summary:** Read existing Backend/XML codebase to write xUnit (.NET 10) unit tests verifying the BILL-XML-0001 formula, 5 boundary cases for 120m reservations + 90m walk-in, XSD validation + rollback across 3 XML samples, and export Postman Collection with actual Newman execution report.
+- **Output Summary:** Generated RestaurantService.Tests project with 35 test cases (BillingCalculatorTests, ReservationRuleValidatorTests, XmlExchangeTests), SSI10_API_Tests.postman_collection.json with 58 requests/82 assertions, and Postman_Newman_Test_Report.md.
+- **Human Evaluation:** Verified target framework must be net10.0 to match CI rather than local default net11.0, used SQLite in-memory relational connection to genuinely test XmlExchangeController's BeginTransactionAsync/RollbackAsync, and stripped all JWT tokens from the Newman report before committing. (*Decision: Modified*)
 
 ## PROMPT-023 (Phase: DevOps — PR #60)
-- **Prompt Summary:** Yêu cầu làm phần chuẩn bị deploy sau khi kiểm tra repo theo đề bài lớn: cấu hình Render, SPA fallback, CORS, biến môi trường và hướng dẫn, không tạo tài khoản hay secret.
-- **Output Summary:** DeploymentConfig.cs (chuyển URI Postgres, chặn JWT secret mặc định ở production), render.yaml, vercel.json, cập nhật .env.example, docs/DEPLOYMENT.md và mục README.
-- **Human Evaluation:** Đã build Release, chạy API ở môi trường Production để xác nhận (a) crash với thông báo rõ khi thiếu secret riêng, (b) health 200, đăng nhập 200 và CORS đúng origin khi dùng secret riêng cùng connection string dạng URI trỏ vào DB dev local, (c) origin lạ không nhận header CORS; build frontend với VITE_API_BASE_URL giả và thấy URL trong bundle. Giữ cách chặn khởi động thay vì chỉ cảnh báo vì secret dev là công khai. (*Decision: Modified*)
+- **Prompt Summary:** Prepare deployment setup after checking repo against capstone requirements: Render config, SPA fallback, CORS, environment variables, and docs without creating accounts or secrets.
+- **Output Summary:** DeploymentConfig.cs (Postgres URI conversion, blocking default JWT secret in production), render.yaml, vercel.json, updated .env.example, docs/DEPLOYMENT.md, and README section.
+- **Human Evaluation:** Built Release and ran API in Production mode to confirm (a) clear crash message when custom secret is missing, (b) 200 health, 200 login, and correct CORS origin with custom secret and URI connection string pointing to local dev DB, (c) unknown origins receive no CORS headers; built frontend with dummy VITE_API_BASE_URL and verified URL in bundle. Kept startup block instead of warning because dev secret is public. (*Decision: Modified*)
 
 ## PROMPT-024 (Phase: Frontend — PR #58)
-- **Prompt Summary:** Yêu cầu restyle toàn bộ frontend sang Warm Soft UI theo đặc tả (token màu/bóng/bo góc, font Plus Jakarta Sans, header sticky, hamburger, từng màn hình), giữ nguyên API, RBAC, backend và xsd; không thêm tính năng khách hàng hay branding khác.
-- **Output Summary:** Bộ token trong index.css, thư mục components/ui với các primitive, Layout mới, restyle 8 trang, chartColors.ts cho Recharts và các bản sửa nhỏ sau khi test thủ công.
-- **Human Evaluation:** Đã chạy lại các script UI cũ trên DB scratch (Billing 46/46, Menu & XML 56/56, POS 36/36, KDS 29/29), kiểm tra Dashboard bằng script riêng, kiểm tra menu theo từng role, hamburger, không tràn ngang ở 1440/768/390 px và thao tác thủ công trên Chrome. Phát hiện tương phản muted chưa đạt AA nên chỉnh màu, và sửa dialog Reopen ngắt dòng, toast che header. (*Decision: Modified*)
+- **Prompt Summary:** Restyle entire frontend to Warm Soft UI per spec (color/shadow/radius tokens, Plus Jakarta Sans font, sticky header, hamburger menu, each screen), preserving API, RBAC, backend, and XSD; add no customer features or alternative branding.
+- **Output Summary:** Token set in index.css, components/ui primitives directory, new Layout, restyled 8 pages, chartColors.ts for Recharts, and minor fixes after manual testing.
+- **Human Evaluation:** Re-ran existing UI scripts on scratch DB (Billing 46/46, Menu & XML 56/56, POS 36/36, KDS 29/29), tested Dashboard with a dedicated script, checked role menus, hamburger menu, zero horizontal overflow at 1440/768/390 px, and manual Chrome interactions. Found muted text contrast below AA so adjusted color, and fixed Reopen dialog line wrapping and toast overlapping header. (*Decision: Modified*)
 
 ## PROMPT-025 (Phase: Docs — PR #61)
-- **Prompt Summary:** Yêu cầu mở PR thêm URL triển khai vào README sau khi deploy xong và kiểm tra CORS, đăng nhập từ giao diện.
-- **Output Summary:** Cập nhật mục Triển Khai Cloud trong README với bảng URL và ghi chú về gói Render miễn phí.
-- **Human Evaluation:** Đối chiếu từng URL với kết quả kiểm tra thật (health, swagger, login, CORS) và phát hiện commit README trước đó bị mất do được đẩy sau khi PR #60 merge nên phải mở PR mới. (*Decision: Accepted*)
+- **Prompt Summary:** Open a PR adding deployment URLs to README after deployment is complete and CORS and UI login are verified.
+- **Output Summary:** Updated Cloud Deployment section in README with URL table and Render free-tier spin-down note.
+- **Human Evaluation:** Verified each URL against live checks (health, swagger, login, CORS) and noticed previous README commit was lost because it was pushed after PR #60 merged, so opened a new PR. (*Decision: Accepted*)
